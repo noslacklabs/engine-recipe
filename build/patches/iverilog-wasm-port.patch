@@ -1,0 +1,679 @@
+diff --git a/Makefile.in b/Makefile.in
+index f97cd0743..2ff9892da 100644
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -38,6 +38,7 @@ srcdir = @srcdir@
+ datarootdir = @datarootdir@
+ VERSION_MAJOR = @VERSION_MAJOR@
+ VERSION_MINOR = @VERSION_MINOR@
++ENABLE_WASM = @ENABLE_WASM@
+ 
+ SUBDIRS = ivlpp vhdlpp vvp vpi tgt-null tgt-stub tgt-vvp \
+           tgt-vhdl tgt-vlog95 tgt-pcb tgt-blif tgt-sizer driver \
+@@ -104,11 +105,34 @@ PICFLAGS = @PICFLAG@
+ LDFLAGS = @rdynamic@ @LDFLAGS@
+ CTARGETFLAGS = @CTARGETFLAGS@
+ 
++WASM_COMMON_FLAGS = -sENVIRONMENT=node -sMODULARIZE=1 -sEXPORT_ES6=1 \
++	-sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sALLOW_MEMORY_GROWTH=1 \
++	-sMAXIMUM_MEMORY=2147483648 \
++	-sEXPORTED_RUNTIME_METHODS='["callMain","FS"]' \
++	-sEXPORT_NAME=createIvl
++WASM_RELEASE_FLAGS = -O3 $(WASM_COMMON_FLAGS)
++WASM_DEBUG_FLAGS = -O0 -gsource-map -sASSERTIONS=2 $(WASM_COMMON_FLAGS)
++
++ifeq ($(WASM_MODE),debug)
++WASM_FLAGS = $(WASM_DEBUG_FLAGS)
++else
++WASM_FLAGS = $(WASM_RELEASE_FLAGS)
++endif
++
++ifeq ($(ENABLE_WASM),yes)
++OBJECT_CPPFLAGS = $(CPPFLAGS) -include $(abspath config.h)
++else
++OBJECT_CPPFLAGS = $(CPPFLAGS)
++endif
++
+ # Source files in the libmisc directory
+ M = LineInfo.o StringHeap.o
+ 
+ TT = t-dll.o t-dll-api.o t-dll-expr.o t-dll-proc.o t-dll-analog.o
+ FF = cprop.o exposenodes.o nodangle.o synth.o synth2.o syn-rules.o
++WASM_TARGET_ARCHIVE = tgt-vvp/libtgt-vvp-wasm.a
++WASM_BUILTIN_VPI_ARCHIVE = vpi/libbuiltin-vpi-wasm.a
++WASM_BUILTIN_VPI_OBJECT = builtin_vpi_wasm.o
+ 
+ O = main.o async.o design_dump.o discipline.o dup_expr.o elaborate.o \
+     elab_expr.o elaborate_analog.o elab_lval.o elab_net.o \
+@@ -133,6 +157,30 @@ O = main.o async.o design_dump.o discipline.o dup_expr.o elaborate.o \
+ all: dep config.h _pli_types.h version_tag.h version_base.h ivl@EXEEXT@
+ 	$(foreach dir,$(SUBDIRS),$(MAKE) -C $(dir) $@ && ) true
+ 
++ifeq ($(ENABLE_WASM),yes)
++wasm-runtime: version_tag.h version_base.h ivl.mjs
++	$(MAKE) -C ivlpp wasm-runtime
++	$(MAKE) -C vvp wasm-runtime WASM_MODE=$(WASM_MODE)
++else
++wasm-runtime:
++	@echo "WASM support was not enabled at configure time." >&2
++	@false
++endif
++
++ivl.mjs: dep config.h _pli_types.h version_tag.h version_base.h $O \
++    $(WASM_BUILTIN_VPI_OBJECT) $(WASM_TARGET_ARCHIVE) $(WASM_BUILTIN_VPI_ARCHIVE)
++	$(CXX) -o $@ $O $(WASM_BUILTIN_VPI_OBJECT) $(WASM_TARGET_ARCHIVE) \
++	  $(WASM_BUILTIN_VPI_ARCHIVE) $(dllib) @EXTRALIBS@ $(WASM_FLAGS)
++
++$(WASM_BUILTIN_VPI_OBJECT): $(srcdir)/wasm/builtin_vpi.cc $(srcdir)/wasm/builtin_vpi.h
++	$(CXX) $(OBJECT_CPPFLAGS) $(CXXFLAGS) -c $< -o $@
++
++$(WASM_TARGET_ARCHIVE):
++	$(MAKE) -C tgt-vvp wasm-target
++
++$(WASM_BUILTIN_VPI_ARCHIVE):
++	$(MAKE) -C vpi wasm-builtin-vpi
++
+ # In the windows world, the installer will need a dosify program to
+ # dosify text files.
+ ifeq (@MINGW32@,yes)
+@@ -157,6 +205,7 @@ clean:
+ 	$(foreach dir,$(SUBDIRS),$(MAKE) -C $(dir) $@ && ) true
+ 	rm -f *.o parse.cc parse.h lexor.cc
+ 	rm -f ivl.exp
++	rm -f ivl.mjs ivl.wasm ivl.wasm.map
+ 	rm -f iverilog_man.ps iverilog_man.pdf iverilog_man_$(VERSION_MAJOR)_$(VERSION_MINOR).pdf
+ 	rm -f parse.output syn-rules.output dosify$(BUILDEXT) ivl@EXEEXT@ check.vvp
+ 	rm -f lexor_keyword.cc libivl.a libvpi.a syn-rules.cc
+@@ -230,7 +279,7 @@ ivl@EXEEXT@: $O
+ endif
+ 
+ %.o: %.cc config.h | dep
+-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) @DEPENDENCY_FLAG@ -c $< -o $*.o
++	$(CXX) $(OBJECT_CPPFLAGS) $(CXXFLAGS) @DEPENDENCY_FLAG@ -c $< -o $*.o
+ 	mv $*.d dep/$*.d
+ 
+ # Here are some explicit dependencies needed to get things going.
+@@ -331,4 +380,4 @@ uninstall:
+ 
+ -include $(patsubst %.o, dep/%.d, $O)
+ 
+-.PHONY: check-installed check-installed-vpi check-installed-vvp check-installed-vvp-py
++.PHONY: check-installed check-installed-vpi check-installed-vvp check-installed-vvp-py wasm-runtime
+diff --git a/configure.ac b/configure.ac
+index 9ad90e571..7476c33f9 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -245,6 +245,15 @@ AC_ARG_ENABLE([libveriuser],
+     [AC_SUBST(LIBVERIUSER, yes)],
+     [AC_SUBST(LIBVERIUSER, no)])
+ 
++AC_ARG_ENABLE([wasm],
++    [AS_HELP_STRING([--enable-wasm], [build Node.js WebAssembly artifacts])],
++    [enable_wasm=$enableval],
++    [enable_wasm=no])
++AC_SUBST([ENABLE_WASM], [$enable_wasm])
++AS_IF([test "x$enable_wasm" = "xyes"], [
++    AC_MSG_NOTICE([Building Node.js WebAssembly artifacts])
++])
++
+ # Package Options
+ # ---------------
+ 
+diff --git a/ivlpp/Makefile.in b/ivlpp/Makefile.in
+index 7fdd9e2fb..1da4abee3 100644
+--- a/ivlpp/Makefile.in
++++ b/ivlpp/Makefile.in
+@@ -20,6 +20,7 @@
+ SHELL = /bin/sh
+ 
+ suffix = @install_suffix@
++ENABLE_WASM = @ENABLE_WASM@
+ 
+ prefix = @prefix@
+ exec_prefix = @exec_prefix@
+@@ -46,15 +47,51 @@ endif
+ CPPFLAGS = $(INCLUDE_PATH) @CPPFLAGS@ @DEFS@
+ CFLAGS = @WARNING_FLAGS@ @WARNING_FLAGS_CC@ @CFLAGS@
+ LDFLAGS = @LDFLAGS@
++WASM_CPPFLAGS = $(CPPFLAGS) -include $(abspath ../config.h)
+ 
+ O = main.o lexor.o
++WASM_O = main_wasm.o lexor_wasm.o
++
++WASM_COMMON_FLAGS = -sENVIRONMENT=node -sMODULARIZE=1 -sEXPORT_ES6=1 \
++	-sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sALLOW_MEMORY_GROWTH=1 \
++	-sMAXIMUM_MEMORY=2147483648 \
++	-sEXPORTED_RUNTIME_METHODS='["callMain","FS"]' \
++	-sEXPORT_NAME=createIvlpp
++WASM_RELEASE_FLAGS = -O3 $(WASM_COMMON_FLAGS)
++WASM_DEBUG_FLAGS = -O0 -gsource-map -sASSERTIONS=2 $(WASM_COMMON_FLAGS)
++
++ifeq ($(WASM_MODE),debug)
++WASM_FLAGS = $(WASM_DEBUG_FLAGS)
++else
++WASM_FLAGS = $(WASM_RELEASE_FLAGS)
++endif
+ 
+ all: ivlpp@EXEEXT@
+ 
+ check: all
+ 
++ifeq ($(ENABLE_WASM),yes)
++wasm-runtime: ivlpp.mjs
++else
++wasm-runtime:
++	@echo "WASM support was not enabled at configure time." >&2
++	@false
++endif
++
++ivlpp.mjs: $(WASM_O)
++	$(CC) $(LDFLAGS) $(WASM_O) -o $@ $(WASM_FLAGS) @EXTRALIBS@
++
++main_wasm.o: $(srcdir)/main.c $(srcdir)/globals.h ../config.h ../version_base.h ../version_tag.h
++	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
++
++lexor_wasm.c: $(srcdir)/lexor.lex
++	$(LEX) -t $< > $@
++
++lexor_wasm.o: lexor_wasm.c $(srcdir)/globals.h ../config.h
++	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -Wno-misleading-indentation -c $< -o $@
++
+ clean:
+-	rm -f *.o lexor.c ivlpp@EXEEXT@
++	rm -f *.o lexor.c lexor_wasm.c ivlpp@EXEEXT@ ivlpp.mjs ivlpp.wasm ivlpp.wasm.map
+ 
+ distclean: clean
+ 	rm -f Makefile config.log
+@@ -90,3 +127,5 @@ uninstall:
+ 
+ lexor.o: lexor.c globals.h
+ main.o: main.c globals.h ../version_base.h ../version_tag.h
++
++.PHONY: wasm-runtime
+diff --git a/t-dll.cc b/t-dll.cc
+index 1d130dbca..3d08466a3 100644
+--- a/t-dll.cc
++++ b/t-dll.cc
+@@ -36,6 +36,10 @@
+ 
+ using namespace std;
+ 
++#if defined(__EMSCRIPTEN__)
++extern "C" int target_design(ivl_design_t);
++#endif
++
+ struct dll_target dll_target_obj;
+ 
+ ivl_scope_s::ivl_scope_s()
+@@ -599,6 +603,12 @@ bool dll_target::start_design(const Design*des)
+ {
+       const char*dll_path_ = des->get_flag("DLL");
+ 
++#if defined(__EMSCRIPTEN__)
++      if (strcmp(dll_path_, "vvp.tgt") != 0) {
++	    cerr << "error: WASM build only supports the vvp target." << endl;
++	    return false;
++      }
++#else
+       dll_ = ivl_dlopen(dll_path_, false);
+ 
+       if ((dll_ == 0) && (dll_path_[0] != '/')) {
+@@ -614,6 +624,7 @@ bool dll_target::start_design(const Design*des)
+ 	    cerr << dll_path_ << ": " << dlerror() << endl;
+ 	    return false;
+       }
++#endif
+ 
+       stmt_cur_ = 0;
+ 
+@@ -644,12 +655,16 @@ bool dll_target::start_design(const Design*des)
+ 	    add_root(*cur);
+       }
+ 
++#if defined(__EMSCRIPTEN__)
++      target_ = target_design;
++#else
+       target_ = reinterpret_cast<target_design_f>(ivl_dlsym(dll_, LU "target_design" TU));
+       if (target_ == 0) {
+ 	    cerr << dll_path_ << ": error: target_design entry "
+ 		  "point is missing." << endl;
+ 	    return false;
+       }
++#endif
+ 
+       return true;
+ }
+@@ -674,7 +689,9 @@ int dll_target::end_design(const Design*)
+ 	    rc = errors;
+       }
+ 
++#if !defined(__EMSCRIPTEN__)
+       ivl_dlclose(dll_);
++#endif
+       return rc;
+ }
+ 
+diff --git a/tgt-vvp/Makefile.in b/tgt-vvp/Makefile.in
+index 7fa1858e5..3edae51e7 100644
+--- a/tgt-vvp/Makefile.in
++++ b/tgt-vvp/Makefile.in
+@@ -18,6 +18,7 @@
+ SHELL = /bin/sh
+ 
+ suffix = @install_suffix@
++ENABLE_WASM = @ENABLE_WASM@
+ 
+ prefix = @prefix@
+ exec_prefix = @exec_prefix@
+@@ -30,6 +31,8 @@ libdir = @libdir@
+ includedir = $(prefix)/include
+ 
+ CC = @CC@
++AR = @AR@
++RANLIB = @RANLIB@
+ INSTALL = @INSTALL@
+ INSTALL_PROGRAM = @INSTALL_PROGRAM@
+ INSTALL_DATA = @INSTALL_DATA@
+@@ -43,6 +46,7 @@ endif
+ CPPFLAGS = $(INCLUDE_PATH) @CPPFLAGS@ @DEFS@ @PICFLAG@
+ CFLAGS = @WARNING_FLAGS@ @WARNING_FLAGS_CC@ @CFLAGS@
+ LDFLAGS = @LDFLAGS@
++WASM_CPPFLAGS = $(CPPFLAGS) -include $(abspath vvp_config.h)
+ 
+ O = vvp.o draw_class.o draw_delay.o draw_enum.o draw_mux.o draw_net_input.o \
+     draw_substitute.o draw_switch.o draw_ufunc.o draw_vpi.o \
+@@ -51,13 +55,27 @@ O = vvp.o draw_class.o draw_delay.o draw_enum.o draw_mux.o draw_net_input.o \
+     eval_vec4.o \
+     modpath.o stmt_assign.o \
+     vvp_process.o vvp_proc_loops.o vvp_scope.o
++WASM_O = $(patsubst %.o,%_wasm.o,$(O))
+ 
+ all: dep vvp.tgt vvp.conf vvp-s.conf
+ 
+ check: all
+ 
++ifeq ($(ENABLE_WASM),yes)
++wasm-target: libtgt-vvp-wasm.a
++else
++wasm-target:
++	@echo "WASM support was not enabled at configure time." >&2
++	@false
++endif
++
++libtgt-vvp-wasm.a: $(WASM_O)
++	rm -f $@
++	$(AR) cr $@ $(WASM_O)
++	$(RANLIB) $@
++
+ clean:
+-	rm -rf *.o dep vvp.tgt vvp.conf vvp-s.conf
++	rm -rf *.o dep vvp.tgt vvp.conf vvp-s.conf libtgt-vvp-wasm.a
+ 
+ distclean: clean
+ 	rm -f Makefile config.log
+@@ -80,6 +98,9 @@ dep:
+ 	$(CC) $(CPPFLAGS) $(CFLAGS) @DEPENDENCY_FLAG@ -c $< -o $*.o
+ 	mv $*.d dep
+ 
++%_wasm.o: $(srcdir)/%.c vvp_config.h | dep
++	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
++
+ ifeq (@WIN32@,yes)
+   TGTLDFLAGS=-L.. -livl
+   TGTDEPLIBS=../libivl.a
+@@ -121,3 +142,5 @@ uninstall:
+ 
+ 
+ -include $(patsubst %.o, dep/%.d, $O)
++
++.PHONY: wasm-target
+diff --git a/vpi/Makefile.in b/vpi/Makefile.in
+index 4fdee22d6..484b03a30 100644
+--- a/vpi/Makefile.in
++++ b/vpi/Makefile.in
+@@ -18,6 +18,7 @@
+ SHELL = /bin/sh
+ 
+ suffix = @install_suffix@
++ENABLE_WASM = @ENABLE_WASM@
+ 
+ prefix = @prefix@
+ exec_prefix = @exec_prefix@
+@@ -51,6 +52,7 @@ CPPFLAGS = $(INCLUDE_PATH) @file64_support@ @CPPFLAGS@ @DEFS@ -DICARUS_VPI_CONST
+ CFLAGS = @WARNING_FLAGS@ @WARNING_FLAGS_CC@ @CFLAGS@
+ CXXFLAGS = @WARNING_FLAGS@ @WARNING_FLAGS_CXX@ @CXXFLAGS@
+ LDFLAGS = @LDFLAGS@
++WASM_CPPFLAGS = $(CPPFLAGS) -include $(abspath vpi_config.h)
+ 
+ # Object files for system.vpi
+ O = sys_table.o sys_convert.o sys_countdrivers.o sys_darray.o sys_deposit.o \
+@@ -85,12 +87,73 @@ VHDL_TEXTIO = vhdl_textio.o sys_priv.o
+ 
+ VPI_DEBUG = vpi_debug.o
+ 
++WASM_SYSTEM = sys_convert_wasm.o sys_countdrivers_wasm.o \
++    sys_darray_wasm.o sys_deposit_wasm.o sys_display_wasm.o \
++    sys_fileio_wasm.o sys_finish_wasm.o sys_icarus_wasm.o \
++    sys_plusargs_wasm.o sys_queue_wasm.o sys_random_wasm.o \
++    sys_random_mti_wasm.o sys_readmem_wasm.o sys_readmem_lex_wasm.o \
++    sys_scanf_wasm.o sys_sdf_wasm.o sys_time_wasm.o sys_vcd_wasm.o \
++    sys_vcdoff_wasm.o vcd_priv_wasm.o vcd_priv2_wasm.o \
++    mt19937int_wasm.o sys_priv_wasm.o sdf_parse_wasm.o sdf_lexor_wasm.o \
++    stringheap_wasm.o vams_simparam_wasm.o table_mod_wasm.o \
++    table_mod_parse_wasm.o table_mod_lexor_wasm.o
++WASM_V2005 = sys_clog2_wasm.o v2005_math_wasm.o
++WASM_V2009 = v2009_table_wasm.o v2009_array_wasm.o \
++    v2009_bitvec_wasm.o v2009_enum_wasm.o v2009_string_wasm.o
++WASM_BUILTIN_O = sys_table_wasm.o $(WASM_SYSTEM) $(WASM_V2005) $(WASM_V2009)
++
+ all: dep libvpi.a system.vpi va_math.vpi v2005_math.vpi v2009.vpi vhdl_sys.vpi vhdl_textio.vpi vpi_debug.vpi $(ALL32)
+ 
+ check: all
+ 
++ifeq ($(ENABLE_WASM),yes)
++wasm-builtin-vpi: libbuiltin-vpi-wasm.a
++else
++wasm-builtin-vpi:
++	@echo "WASM support was not enabled at configure time." >&2
++	@false
++endif
++
++libbuiltin-vpi-wasm.a: $(WASM_BUILTIN_O)
++	rm -f $@
++	$(AR) cr $@ $(WASM_BUILTIN_O)
++	$(RANLIB) $@
++
++%_wasm.o: $(srcdir)/%.c vpi_config.h | dep
++	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
++
++%_wasm.o: $(srcdir)/%.cc vpi_config.h | dep
++	$(CXX) $(WASM_CPPFLAGS) $(CXXFLAGS) -c $< -o $@
++
++sys_table_wasm.o: $(srcdir)/sys_table.c vpi_config.h | dep
++	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) \
++	  -Dvlog_startup_routines=system_vlog_startup_routines -c $< -o $@
++
++v2005_math_wasm.o: $(srcdir)/v2005_math.c vpi_config.h | dep
++	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) \
++	  -Dvlog_startup_routines=v2005_math_vlog_startup_routines -c $< -o $@
++
++v2009_table_wasm.o: $(srcdir)/v2009_table.c vpi_config.h | dep
++	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) \
++	  -Dvlog_startup_routines=v2009_vlog_startup_routines -c $< -o $@
++
++sys_readmem_lex_wasm.o: sys_readmem_lex.c vpi_config.h | dep
++	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
++
++sdf_parse_wasm.o: sdf_parse.c vpi_config.h | dep
++	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
++
++sdf_lexor_wasm.o: sdf_lexor.c sdf_parse.h vpi_config.h | dep
++	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
++
++table_mod_parse_wasm.o: table_mod_parse.c vpi_config.h | dep
++	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
++
++table_mod_lexor_wasm.o: table_mod_lexor.c table_mod_parse.h vpi_config.h | dep
++	$(CC) $(WASM_CPPFLAGS) $(CFLAGS) -c $< -o $@
++
+ clean:
+-	rm -rf *.o sys_readmem_lex.c dep libvpi.a system.vpi
++	rm -rf *.o sys_readmem_lex.c dep libvpi.a libbuiltin-vpi-wasm.a system.vpi
+ 	rm -f sdf_lexor.c sdf_parse.c sdf_parse.output sdf_parse.h
+ 	rm -f table_mod_parse.c table_mod_parse.h table_mod_parse.output
+ 	rm -f table_mod_lexor.c
+@@ -234,3 +297,5 @@ uninstall:
+ -include $(patsubst %.o, dep/%.d, $(VHDL_SYS))
+ -include $(patsubst %.o, dep/%.d, $(VHDL_TEXTIO))
+ -include $(patsubst %.o, dep/%.d, $(VPI_DEBUG))
++
++.PHONY: wasm-builtin-vpi
+diff --git a/vpi_modules.cc b/vpi_modules.cc
+index 2f978c73f..3fad20318 100644
+--- a/vpi_modules.cc
++++ b/vpi_modules.cc
+@@ -23,6 +23,9 @@
+ #include "vpi_user.h"
+ #include "sv_vpi_user.h"
+ #include "ivl_dlfcn.h"
++#if defined(__EMSCRIPTEN__)
++# include "wasm/builtin_vpi.h"
++#endif
+ 
+ using namespace std;
+ 
+@@ -244,6 +247,19 @@ typedef void (*vlog_startup_routines_t)(void);
+ 
+ bool load_vpi_module(const char*path)
+ {
++#if defined(__EMSCRIPTEN__)
++    ivl_vlog_startup_routine_t*routines = ivl_builtin_vpi_routines(path);
++    if (routines == nullptr) {
++	cerr << "error: WASM build does not support VPI module '"
++	     << path << "'." << endl;
++	return false;
++    }
++
++    for (unsigned idx = 0; routines[idx]; idx += 1) {
++        (routines[idx])();
++    }
++    return true;
++#else
+     ivl_dll_t dll = ivl_dlopen(path, false);
+     if (dll == 0) {
+ 	cerr << "error: Failed to open '" << path << "' because:" << endl;
+@@ -281,4 +297,5 @@ bool load_vpi_module(const char*path)
+ 
+     ivl_dlclose(dll);
+     return true;
++#endif
+ }
+diff --git a/vvp/Makefile.in b/vvp/Makefile.in
+index 32a6aa0a5..4225eba41 100644
+--- a/vvp/Makefile.in
++++ b/vvp/Makefile.in
+@@ -18,6 +18,7 @@
+ SHELL = /bin/sh
+ 
+ suffix = @install_suffix@
++ENABLE_WASM = @ENABLE_WASM@
+ 
+ prefix = @prefix@
+ exec_prefix = @exec_prefix@
+@@ -65,6 +66,21 @@ CFLAGS = @WARNING_FLAGS@ @WARNING_FLAGS_CC@ @CFLAGS@ @PICFLAG@
+ CXXFLAGS = @WARNING_FLAGS@ @WARNING_FLAGS_CXX@ @CXXFLAGS@ @PICFLAG@
+ LDFLAGS = @rdynamic@ @LDFLAGS@ @PICFLAG@
+ LIBS = @LIBS@ @EXTRALIBS@ @DLLIB@
++WASM_CPPFLAGS = $(CPPFLAGS) -include $(abspath config.h)
++
++WASM_COMMON_FLAGS = -sENVIRONMENT=node -sMODULARIZE=1 -sEXPORT_ES6=1 \
++	-sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sALLOW_MEMORY_GROWTH=1 \
++	-sMAXIMUM_MEMORY=2147483648 \
++	-sEXPORTED_RUNTIME_METHODS='["callMain","FS"]' \
++	-sEXPORT_NAME=createVvp
++WASM_RELEASE_FLAGS = -O3 $(WASM_COMMON_FLAGS)
++WASM_DEBUG_FLAGS = -O0 -gsource-map -sASSERTIONS=2 $(WASM_COMMON_FLAGS)
++
++ifeq ($(WASM_MODE),debug)
++WASM_FLAGS = $(WASM_DEBUG_FLAGS)
++else
++WASM_FLAGS = $(WASM_RELEASE_FLAGS)
++endif
+ 
+ LIBVVP_VERSION = @LIBVVP_VERSION@
+ LIBVVP_SOVERSION = @LIBVVP_SOVERSION@
+@@ -158,9 +174,13 @@ VPI_OBJ = vpi_modules.o vpi_bit.o vpi_callback.o vpi_cobject.o vpi_const.o vpi_d
+ 
+ LIB_OBJ = $(CORE_OBJ) $(VPI_OBJ)
+ LIB_CLEAN = $(LIBNAME)*.$(SLEXT)* libvvp.pc
++WASM_LIB_OBJ = $(patsubst %.o,%_wasm.o,$(LIB_OBJ))
++WASM_OBJ = main_wasm.o $(WASM_LIB_OBJ)
++WASM_BUILTIN_VPI_ARCHIVE = ../vpi/libbuiltin-vpi-wasm.a
++WASM_BUILTIN_VPI_OBJECT = builtin_vpi_wasm.o
+ 
+ VVP_OBJ = main.o
+-VVP_CLEAN = vvp@EXEEXT@
++VVP_CLEAN = vvp@EXEEXT@ vvp.mjs vvp.wasm vvp.wasm.map
+ ifeq (@WIN32@,yes)
+ # To support cocotb, we export the VPI functions directly. This allows
+ # cocotb to build VPI modules without using our vpi_user.h and libvpi.a.
+@@ -184,9 +204,28 @@ all: dep vvp@EXEEXT@ libvvp.pc vvp.man
+ check: all
+ 	$(ENV_VVP) ./vvp$(suffix)@EXEEXT@ -M../vpi $(srcdir)/examples/hello.vvp | grep 'Hello, World.'
+ 
++ifeq ($(ENABLE_WASM),yes)
++wasm-runtime: vvp.mjs
++else
++wasm-runtime:
++	@echo "WASM support was not enabled at configure time." >&2
++	@false
++endif
++
++vvp.mjs: $(WASM_OBJ) $(WASM_BUILTIN_VPI_OBJECT) $(WASM_BUILTIN_VPI_ARCHIVE)
++	$(CXX) -o $@ $(WASM_OBJ) $(WASM_BUILTIN_VPI_OBJECT) \
++	  $(WASM_BUILTIN_VPI_ARCHIVE) @EXTRALIBS@ $(WASM_FLAGS)
++
++$(WASM_BUILTIN_VPI_OBJECT): $(srcdir)/../wasm/builtin_vpi.cc $(srcdir)/../wasm/builtin_vpi.h config.h
++	$(CXX) $(WASM_CPPFLAGS) $(CXXFLAGS) -c $< -o $@
++
++$(WASM_BUILTIN_VPI_ARCHIVE):
++	$(MAKE) -C ../vpi wasm-builtin-vpi
++
+ clean:
+ 	rm -f *.o *~ parse.cc parse.h lexor.cc tables.cc $(LIB_CLEAN)
+-	rm -f $(VVP_CLEAN) parse.output vvp.man vvp.ps vvp.pdf vvp.exp
++	rm -f parse_wasm.cc lexor_wasm.cc tables_wasm.cc
++	rm -f $(VVP_CLEAN) parse.output parse_wasm.output vvp.man vvp.ps vvp.pdf vvp.exp
+ 	rm -rf dep
+ 
+ distclean: clean
+@@ -233,6 +272,37 @@ libvvp.pc: $(srcdir)/libvvp.pc.in ../config.status
+ 	$(CC) $(CPPFLAGS) $(MDIR1) $(MDIR2) $(CFLAGS) @DEPENDENCY_FLAG@ -c $< -o $*.o
+ 	mv $*.d dep/$*.d
+ 
++%_wasm.o: $(srcdir)/%.cc config.h | dep
++	$(CXX) $(WASM_CPPFLAGS) -DIVL_SUFFIX='"$(suffix)"' $(MDIR1) $(MDIR2) \
++	  $(CXXFLAGS) -c $< -o $@
++
++parse_wasm.o: parse_wasm.cc parse.h config.h | dep
++	$(CXX) $(WASM_CPPFLAGS) -DIVL_SUFFIX='"$(suffix)"' $(MDIR1) $(MDIR2) \
++	  $(CXXFLAGS) -c parse_wasm.cc -o $@
++
++lexor_wasm.o: lexor_wasm.cc parse.h config.h | dep
++	$(CXX) $(WASM_CPPFLAGS) -DIVL_SUFFIX='"$(suffix)"' $(MDIR1) $(MDIR2) \
++	  $(CXXFLAGS) -Wno-misleading-indentation -c lexor_wasm.cc -o $@
++
++tables_wasm.o: tables_wasm.cc config.h | dep
++	$(CXX) $(WASM_CPPFLAGS) -DIVL_SUFFIX='"$(suffix)"' $(MDIR1) $(MDIR2) \
++	  $(CXXFLAGS) -c tables_wasm.cc -o $@
++
++ifeq ($(ENABLE_WASM),yes)
++parse_wasm.cc: $(srcdir)/parse.y
++	$(YACC) --verbose -t --defines=parse.h -o $@ $<
++
++parse.h: parse_wasm.cc ;
++
++lexor_wasm.cc: $(srcdir)/lexor.lex
++	$(LEX) -s -o$@ $<
++
++tables_wasm.cc: $(srcdir)/draw_tt.c
++	$(BUILDCC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o draw_tt_wasm$(BUILDEXT) $<
++	./draw_tt_wasm$(BUILDEXT) > $@
++	rm draw_tt_wasm$(BUILDEXT)
++endif
++
+ tables.cc: $(srcdir)/draw_tt.c
+ 	$(BUILDCC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o draw_tt$(BUILDEXT) $(srcdir)/draw_tt.c
+ 	./draw_tt$(BUILDEXT) > tables.cc
+@@ -333,3 +403,5 @@ endif
+ endif
+ 
+ -include $(patsubst %.o, dep/%.d, $LIB_OBJ)
++
++.PHONY: wasm-runtime
+diff --git a/vvp/vpi_modules.cc b/vvp/vpi_modules.cc
+index 9257447e9..e116aa906 100644
+--- a/vvp/vpi_modules.cc
++++ b/vvp/vpi_modules.cc
+@@ -26,6 +26,9 @@
+ # include  <sys/types.h>
+ # include  <sys/stat.h>
+ # include  "ivl_alloc.h"
++#if defined(__EMSCRIPTEN__)
++# include  "wasm/builtin_vpi.h"
++#endif
+ 
+ static ivl_dll_t*dll_list = 0;
+ static unsigned dll_list_cnt = 0;
+@@ -144,6 +147,18 @@ void load_module_delete(void)
+ 
+ void vpip_load_module(const char*name)
+ {
++#if defined(__EMSCRIPTEN__)
++      ivl_vlog_startup_routine_t*routines = ivl_builtin_vpi_routines(name);
++      if (routines == nullptr) {
++	    fprintf(stderr, "%s: unsupported VPI module in WASM build.\n", name);
++	    vpip_set_return_value(1);
++	    return;
++      }
++
++      vpi_mode_flag = VPI_MODE_REGISTER;
++      for (unsigned idx = 0; routines[idx]; ++idx) routines[idx]();
++      vpi_mode_flag = VPI_MODE_NONE;
++#else
+       struct stat sb;
+       int rc;
+       bool export_flag = false;
+@@ -259,4 +274,5 @@ void vpip_load_module(const char*name)
+       for (unsigned tmp = 0 ;  routines[tmp] ;  tmp += 1)
+ 	    (routines[tmp])();
+       vpi_mode_flag = VPI_MODE_NONE;
++#endif
+ }
+diff --git a/wasm/builtin_vpi.cc b/wasm/builtin_vpi.cc
+new file mode 100644
+index 000000000..00f79e361
+--- /dev/null
++++ b/wasm/builtin_vpi.cc
+@@ -0,0 +1,20 @@
++#include "builtin_vpi.h"
++
++#include <cstring>
++
++ivl_vlog_startup_routine_t*
++ivl_builtin_vpi_routines(const char*module_path)
++{
++      const char*module_name = module_path;
++      for (const char*cursor = module_path; *cursor; ++cursor) {
++            if (*cursor == '/' || *cursor == '\\') module_name = cursor + 1;
++      }
++
++      if (std::strcmp(module_name, "system.vpi") == 0)
++            return system_vlog_startup_routines;
++      if (std::strcmp(module_name, "v2005_math.vpi") == 0)
++            return v2005_math_vlog_startup_routines;
++      if (std::strcmp(module_name, "v2009.vpi") == 0)
++            return v2009_vlog_startup_routines;
++      return nullptr;
++}
+diff --git a/wasm/builtin_vpi.h b/wasm/builtin_vpi.h
+new file mode 100644
+index 000000000..f451c09ad
+--- /dev/null
++++ b/wasm/builtin_vpi.h
+@@ -0,0 +1,15 @@
++#ifndef IVL_WASM_BUILTIN_VPI_H
++#define IVL_WASM_BUILTIN_VPI_H
++
++using ivl_vlog_startup_routine_t = void (*)(void);
++
++extern "C" {
++extern ivl_vlog_startup_routine_t system_vlog_startup_routines[];
++extern ivl_vlog_startup_routine_t v2005_math_vlog_startup_routines[];
++extern ivl_vlog_startup_routine_t v2009_vlog_startup_routines[];
++}
++
++ivl_vlog_startup_routine_t*
++ivl_builtin_vpi_routines(const char*module_path);
++
++#endif

@@ -1,0 +1,27 @@
+NOTICE
+======
+
+This repository contains the build recipe and the WebAssembly port patch for:
+
+  Icarus Verilog
+  Copyright (c) 1999-2026 Stephen Williams (steve@icarus.com) and others
+  https://github.com/steveicarus/iverilog
+
+Icarus Verilog is free software: you can redistribute it and/or modify it under the terms
+of the GNU General Public License as published by the Free Software Foundation, either
+version 2 of the License, or (at your option) any later version.
+
+Icarus Verilog is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+See the GNU General Public License for more details: see LICENSE in this repository.
+
+The port patch `build/patches/iverilog-wasm-port.patch` is adapted from the WebAssembly work
+in the GPL fork https://github.com/AlexMercer12138/iverilog by AlexMercer12138.
+The build script and patch are distributed here under the same GPL-2.0-or-later terms.
+
+The compiled files this recipe produces (ivlpp.wasm, ivl.wasm, vvp.wasm and their
+JavaScript glue) are built from Icarus Verilog and are covered by the same license. They are
+served to browsers as part of the site; the corresponding source is the pinned upstream
+commit plus this patch and build script.
+
+Other engines served by the site are listed in THIRD-PARTY.md with their own licenses.
