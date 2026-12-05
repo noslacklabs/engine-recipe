@@ -2,3 +2,6 @@
 *.sh text eol=lf
 *.patch text eol=lf
 expected.sha256 text eol=lf
+
+# The Linux shell engine recipe is hashed byte for byte (RECIPE.sha256, base/SOURCES.sha256): no conversion.
+engines/shell/** -text

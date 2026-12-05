@@ -25,3 +25,13 @@ served to browsers as part of the site; the corresponding source is the pinned u
 commit plus this patch and build script.
 
 Other engines served by the site are listed in THIRD-PARTY.md with their own licenses.
+
+Linux shell engine
+------------------
+
+`engines/shell/` contains the build recipe for the Linux shell engine: Linux 6.12.20, a
+Buildroot 2025.02.1 root filesystem (Bash, BusyBox, GNU coreutils, gawk, grep, sed, findutils,
+Git, jq and their libraries) and the v86 emulator with SeaBIOS. Each component keeps its own
+licence (GPL-2.0, GPL-3.0, LGPL-3.0, LGPL-2.1, MIT, BSD-2-Clause, Zlib and others); they are
+listed in engines/shell/README.md and their licence texts are in engines/shell/base/NOTICES.txt.
+The complete corresponding source is published as release shell-44cfba8e0e7b of this repository.

@@ -1,8 +1,12 @@
-# Browser Verilog engine: build recipe
+# Browser engines: build recipes
 
-This repository is the corresponding-source build recipe for the Verilog engine that the
-site runs in the browser and in CI: **Icarus Verilog** (`ivlpp`, `ivl`, `vvp`) compiled to
-WebAssembly with Emscripten.
+This repository holds the corresponding-source build recipes for the copyleft engines that the
+site runs in the browser and in CI:
+
+- **Icarus Verilog** (`ivlpp`, `ivl`, `vvp`) compiled to WebAssembly with Emscripten: this page.
+- **Linux shell engine**: an x86 Linux guest (Linux, Bash, BusyBox, GNU tools, Git) on the v86
+  emulator, with its complete corresponding source as a release: see
+  [`engines/shell/README.md`](engines/shell/README.md).
 
 Icarus Verilog is licensed under the **GNU GPL version 2 or later**. Serving the compiled
 `ivl.wasm` and `vvp.wasm` to visitors' browsers is distribution, so the source, the port
@@ -99,6 +103,7 @@ expected.sha256                   hashes of the six served engine files
 verify.sh                         rebuild and compare
 build/build-iverilog-wasm.sh      the build script
 build/patches/iverilog-wasm-port.patch
+engines/shell/                    the Linux shell engine (its own README and licence notes)
 ```
 
 ## License

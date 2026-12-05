@@ -1,0 +1,44 @@
+[
+  {
+    "path": "sources/v86-9457e7a2.tar.gz",
+    "url": "https://codeload.github.com/copy/v86/tar.gz/9457e7a2f6890f3133bb6ac0f749e588f63c4c36",
+    "bytes": 1265868,
+    "sha256": "20ac9c6f45466180b392dbe05ebfe4b676584cf04a8633f2f1d150fc4178a8e0"
+  },
+  {
+    "path": "sources/seabios-1.16.2.tar.gz",
+    "url": "https://www.seabios.org/downloads/seabios-1.16.2.tar.gz",
+    "bytes": 635918,
+    "sha256": "efa8d529442ad168056f94ac6666b1b3543c62ff7af6d9e020561f4d0e32f959"
+  },
+  {
+    "path": "sources/x86-i686--musl--stable-2024.05-1.sha256",
+    "url": "https://toolchains.bootlin.com/downloads/releases/toolchains/x86-i686/tarballs/x86-i686--musl--stable-2024.05-1.sha256",
+    "bytes": 106,
+    "sha256": "167b225350f968300d95484a807304f8166f75c97a532ac9fd2a02c976c4a681"
+  },
+  {
+    "path": "sources/x86-i686--musl--stable-2024.05-1.csv",
+    "url": "https://toolchains.bootlin.com/downloads/releases/toolchains/x86-i686/summaries/x86-i686--musl--stable-2024.05-1.csv",
+    "bytes": 6528,
+    "sha256": "87f83bc86d2410ea7d91306515af4bd447d2f229a814589d8b02b33b8b5b82b7"
+  },
+  {
+    "path": "sources/x86-i686--musl--stable-2024.05-1.txt",
+    "url": "https://toolchains.bootlin.com/downloads/releases/toolchains/x86-i686/readmes/x86-i686--musl--stable-2024.05-1.txt",
+    "bytes": 1057,
+    "sha256": "2d1d32bfb277fa7b906528170c233b93bb42848a6a98a843e4e733d0c5ce168e"
+  },
+  {
+    "path": "sources/gcc-13.3.0.tar.xz",
+    "url": "https://toolchains.bootlin.com/downloads/releases/sources/gcc-final-13.3.0/gcc-13.3.0.tar.xz",
+    "bytes": 87909952,
+    "sha256": "0845e9621c9543a13f484e94584a49ffc0129970e9914624235fc1d061a0c083"
+  },
+  {
+    "path": "sources/musl-1.2.5.tar.gz",
+    "url": "https://toolchains.bootlin.com/downloads/releases/sources/musl-1.2.5/musl-1.2.5.tar.gz",
+    "bytes": 1080786,
+    "sha256": "a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4"
+  }
+]
