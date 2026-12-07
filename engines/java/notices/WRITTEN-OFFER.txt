@@ -1,0 +1,29 @@
+Written offer for corresponding source (GPL-2.0-only WITH Classpath-exception-2.0)
+
+The browser Java engine serves compiler-e3.wasm and compile-classlib-e3.bin, which
+contain OpenJDK 25 javac and Java class library code distributed under the GNU
+General Public License, version 2, with the Classpath Exception, together with
+TeaVM 0.14.1 and teavm-javac components distributed under the Apache License,
+Version 2.0. compiler-e3.wasm is deterministically derived from the pinned upstream
+compiler.wasm by E3's engine recipe, included in the corresponding source release
+(patching javac ConstFold.fold2 integer division/remainder guards and IEEE-754
+floating-point remainder).
+
+Corresponding upstream sources:
+- @live-codes/java-wasm 0.1.0 packaging, patches, and build scripts:
+  https://github.com/live-codes/java
+- Vsprocessing/teavm-javac (commit d1514ab06d3690b0bc227b70fd2a7ff196b3b0a6):
+  https://github.com/Vsprocessing/teavm-javac/tree/d1514ab
+- TeaVM 0.14.1:
+  https://github.com/konsoletyper/teavm/tree/0.14.1
+- OpenJDK 25 javac source (jdk25u revision 6c48f4ed707bf0b15f9b6098de30db8aae6fa40f):
+  https://github.com/openjdk/jdk25u/tree/6c48f4ed707bf0b15f9b6098de30db8aae6fa40f
+
+Written offer (GPL-2.0 section 3(b)):
+NoSlack Labs will give anyone who asks a complete machine-readable copy of the
+corresponding source for the Java compiler, class libraries, and runtime glue
+served here, including the pinned OpenJDK 25 javac sources, teavm-javac at
+d1514ab, TeaVM 0.14.1, the @live-codes/java-wasm patches, and the deterministic
+classlib and runtime-glue derivation scripts. This offer is valid for at least
+three years from the date these binaries were last distributed.
+Ask at feedback@noslacklabs.com.

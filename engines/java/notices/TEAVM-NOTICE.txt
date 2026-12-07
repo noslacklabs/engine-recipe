@@ -1,0 +1,35 @@
+TeaVM 0.14.1 (https://github.com/konsoletyper/teavm/tree/0.14.1)
+Apache License, Version 2.0
+
+This product includes software developed by Alexey Andreev
+(http://teavm.org).
+
+
+This product includes software developed by The Apache Software
+Foundation (http://www.apache.org/).
+
+=============================================================================
+= NOTICE file corresponding to section 4d of the Apache License Version 2.0 =
+=============================================================================
+This product includes software developed by
+Joda.org (http://www.joda.org/).
+
+-----------------------------------------------------------------------------
+Additional attributions for @live-codes/java-wasm 0.1.0 and teavm-javac:
+
+- @live-codes/java-wasm 0.1.0 (https://github.com/live-codes/java)
+  Licensed under the Apache License, Version 2.0.
+- Vsprocessing/teavm-javac at commit d1514ab06d3690b0bc227b70fd2a7ff196b3b0a6
+  (https://github.com/Vsprocessing/teavm-javac/tree/d1514ab)
+  Fork of TeaVM 0.14.1 and konsoletyper/teavm-javac, licensed under the
+  Apache License, Version 2.0.
+- Runtime glue, compiler, and class library adaptations applied by NoSlack Labs:
+  - compiler-e3.wasm: deterministic Wasm-level derivation of compiler.wasm
+    (E3's engine recipe, in the corresponding source release) guarding javac ConstFold.fold2
+    integer division/remainder traps and IEEE-754 floating-point remainder.
+  - java-runtime-glue.mjs: CSP-safe derivation of TeaVM's compiler.wasm-runtime.js
+    eliminating dynamic code generation, global mutations, and dynamic auto-imports.
+  - compile-classlib-e3.bin and runtime-classlib-e3.bin: deterministic classlib
+    adaptations removing browser JS/network bridges and aligning System.exit,
+    default Locale/timezone, assertion defaults, single-threaded Thread.start/sleep,
+    floating-point constants/formatting, Random, and HashMap/HashSet order with OpenJDK 21.

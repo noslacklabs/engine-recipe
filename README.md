@@ -9,6 +9,8 @@ site runs in the browser and in CI:
   [`engines/shell/README.md`](engines/shell/README.md).
 - **Solidity compiler**: the Solidity project's official 0.8.39 WebAssembly build (GPL version 3 or later), with its
   complete corresponding source as a release: see [`engines/solidity/README.md`](engines/solidity/README.md).
+- **Java compiler**: OpenJDK javac (GPL version 2 with the Classpath Exception) and TeaVM, with the corresponding
+  source as a release: see [`engines/java/README.md`](engines/java/README.md).
 
 Icarus Verilog is licensed under the **GNU GPL version 2 or later**. Serving the compiled
 `ivl.wasm` and `vvp.wasm` to visitors' browsers is distribution, so the source, the port
