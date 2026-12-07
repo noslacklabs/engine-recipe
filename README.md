@@ -7,6 +7,8 @@ site runs in the browser and in CI:
 - **Linux shell engine**: an x86 Linux guest (Linux, Bash, BusyBox, GNU tools, Git) on the v86
   emulator, with its complete corresponding source as a release: see
   [`engines/shell/README.md`](engines/shell/README.md).
+- **Solidity compiler**: the Solidity project's official 0.8.39 WebAssembly build (GPL version 3 or later), with its
+  complete corresponding source as a release: see [`engines/solidity/README.md`](engines/solidity/README.md).
 
 Icarus Verilog is licensed under the **GNU GPL version 2 or later**. Serving the compiled
 `ivl.wasm` and `vvp.wasm` to visitors' browsers is distribution, so the source, the port

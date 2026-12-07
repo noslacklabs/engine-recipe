@@ -1,0 +1,320 @@
+=== wighawag/revm-wasm 0.6.0 (commit c76b7e4559e128e919732e26ca9544fd75fe6843) — LICENSE ===
+
+MIT License
+
+Copyright (c) 2026 wighawag
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+=== wighawag/revm-wasm 0.6.0 — NOTICE ===
+
+revm-wasm
+=========
+
+An UNOFFICIAL WebAssembly binding for revm. Not affiliated with, endorsed by, or
+maintained by the revm project.
+
+The published `revm.wasm` artifact contains compiled code from revm and its
+dependency tree. revm is not vendored or forked in this repository; it is a
+pinned git dependency and is compiled unmodified.
+
+
+revm
+----
+
+Copyright (c) 2021-2026 draganrakita
+Licensed under the MIT License.
+
+    https://github.com/bluealloy/revm
+
+Pinned revision: 640eafa91beae73bafb7776845d53133f603048f (crate version 42.0.1)
+
+The full MIT licence text is reproduced in LICENSE, which is the same licence
+this package is published under.
+
+Substantially all of the EVM behaviour this package exposes -- the interpreter,
+the precompiles, the fee market, gas accounting, EIP-161 state clearing,
+EIP-6780, EIP-2930 access-list warming, EIP-4844 and EIP-7702 handling -- is
+revm's work, driven through revm's own code paths. This package contributes a
+build configuration, a host database adapter, a binary outcome encoding and a
+typed JavaScript API.
+
+
+Other components compiled into the artifact
+-------------------------------------------
+
+The artifact statically links revm's pure-Rust cryptography backends, each under
+its own permissive licence (MIT and/or Apache-2.0):
+
+    k256, elliptic-curve, ecdsa            (ecrecover, EIP-7702 authority recovery)
+    sha2, ripemd, blake2                   (hash precompiles)
+    aurora-engine-modexp                   (modexp)
+    ark-bn254, ark-bls12-381, ark-ec, ark-ff, ark-poly   (bn254, BLS12-381, KZG)
+    p256                                   (secp256r1 / RIP-7212)
+    alloy-primitives and the alloy EIP crates
+    revm-* workspace crates
+
+Run `cargo tree` in `crates/` for the complete, exact dependency set of a given
+build, and `cargo about` or an equivalent tool if you need a full licence
+manifest for compliance purposes.
+
+=== bluealloy/revm 42.0.1 (commit 640eafa91beae73bafb7776845d53133f603048f) — LICENSE ===
+
+MIT License
+
+Copyright (c) 2021-2026 draganrakita
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+=== arrayref 0.3.9 (BSD-2-Clause) — LICENSE ===
+
+Copyright (c) 2015 David Roundy <roundyd@physics.oregonstate.edu>
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the
+   distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+=== subtle 2.6.1 (BSD-3-Clause) — LICENSE ===
+
+Copyright (c) 2016-2017 Isis Agora Lovecruft, Henry de Valence. All rights reserved.
+Copyright (c) 2016-2024 Isis Agora Lovecruft. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+1. Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+=== foldhash 0.2.0 (Zlib) — LICENSE ===
+
+Copyright (c) 2024 Orson Peters
+
+This software is provided 'as-is', without any express or implied warranty. In
+no event will the authors be held liable for any damages arising from the use of
+this software.
+
+Permission is granted to anyone to use this software for any purpose, including
+commercial applications, and to alter it and redistribute it freely, subject to
+the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not claim
+    that you wrote the original software. If you use this software in a product,
+    an acknowledgment in the product documentation would be appreciated but is
+    not required.
+
+2. Altered source versions must be plainly marked as such, and must not be
+    misrepresented as being the original software.
+
+3. This notice may not be removed or altered from any source distribution.
+
+=== aurora-engine-modexp 1.2.0 (CC0-1.0) ===
+
+CC0 1.0 Universal (CC0 1.0) Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+=== Rust 1.91.1 (commit ed61e7d7e242494fb7057f2657300d9e77bb4fcb) standard library & dlmalloc 0.2.10 ===
+
+Rust std/core/alloc/panic_abort/unwind/compiler_builtins/rustc-demangle/hashbrown/cfg-if and dlmalloc 0.2.10
+are dual-licensed under MIT OR Apache-2.0 and used here under MIT. Doug Lea's original C dlmalloc.c is in
+the public domain.
+
+Copyright (c) The Rust Project Contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+=== Target wasm32-unknown-unknown crates compiled into revm.wasm (95 crates) ===
+
+All MIT OR Apache-2.0 and BSD-2-Clause OR Apache-2.0 OR MIT dual-licensed crates below are used under MIT.
+None of the 95 compiled crates ship an upstream NOTICE file.
+
+ahash 0.8.12 (MIT OR Apache-2.0)
+allocator-api2 0.2.21 (MIT OR Apache-2.0)
+alloy-eip2930 0.2.3 (MIT OR Apache-2.0)
+alloy-eip7702 0.6.3 (MIT OR Apache-2.0)
+alloy-eip7928 0.4.5 (MIT OR Apache-2.0)
+alloy-primitives 1.6.1 (MIT OR Apache-2.0)
+alloy-rlp 0.3.16 (MIT OR Apache-2.0)
+ark-bls12-381 0.6.0 (MIT OR Apache-2.0)
+ark-bn254 0.6.0 (MIT OR Apache-2.0)
+ark-ec 0.6.0 (MIT OR Apache-2.0)
+ark-ff 0.6.0 (MIT OR Apache-2.0)
+ark-poly 0.6.0 (MIT OR Apache-2.0)
+ark-serialize 0.6.0 (MIT OR Apache-2.0)
+ark-std 0.6.0 (MIT OR Apache-2.0)
+arrayref 0.3.9 (BSD-2-Clause)
+aurora-engine-modexp 1.2.0 (CC0-1.0)
+base16ct 0.2.0 (Apache-2.0 OR MIT)
+bitflags 2.13.1 (MIT OR Apache-2.0)
+bitvec 1.1.1 (MIT)
+block-buffer 0.10.4 (MIT OR Apache-2.0)
+block-buffer 0.12.1 (MIT OR Apache-2.0)
+bytes 1.12.1 (MIT)
+cfg-if 1.0.4 (MIT OR Apache-2.0)
+const-hex 1.19.1 (MIT OR Apache-2.0)
+const-oid 0.9.6 (Apache-2.0 OR MIT)
+crypto-bigint 0.5.5 (Apache-2.0 OR MIT)
+crypto-common 0.1.6 (MIT OR Apache-2.0)
+crypto-common 0.2.2 (MIT OR Apache-2.0)
+der 0.7.10 (Apache-2.0 OR MIT)
+derive_more 2.1.1 (MIT)
+digest 0.10.7 (MIT OR Apache-2.0)
+digest 0.11.3 (MIT OR Apache-2.0)
+ecdsa 0.16.9 (Apache-2.0 OR MIT)
+either 1.17.0 (MIT OR Apache-2.0)
+elliptic-curve 0.13.8 (Apache-2.0 OR MIT)
+equivalent 1.0.2 (Apache-2.0 OR MIT)
+ff 0.13.1 (MIT OR Apache-2.0)
+foldhash 0.2.0 (Zlib)
+funty 2.0.0 (MIT)
+generic-array 0.14.9 (MIT)
+group 0.13.0 (MIT OR Apache-2.0)
+hashbrown 0.17.1 (MIT OR Apache-2.0)
+hex 0.4.3 (MIT OR Apache-2.0)
+hmac 0.12.1 (MIT OR Apache-2.0)
+hybrid-array 0.4.14 (MIT OR Apache-2.0)
+indexmap 2.14.0 (Apache-2.0 OR MIT)
+itertools 0.14.0 (MIT OR Apache-2.0)
+itoa 1.0.18 (MIT OR Apache-2.0)
+k256 0.13.4 (Apache-2.0 OR MIT)
+keccak 0.2.0 (Apache-2.0 OR MIT)
+nonmax 0.5.5 (MIT OR Apache-2.0)
+num 0.4.3 (MIT OR Apache-2.0)
+num-bigint 0.4.8 (MIT OR Apache-2.0)
+num-complex 0.4.6 (MIT OR Apache-2.0)
+num-integer 0.1.46 (MIT OR Apache-2.0)
+num-iter 0.1.46 (MIT OR Apache-2.0)
+num-rational 0.4.2 (MIT OR Apache-2.0)
+num-traits 0.2.19 (MIT OR Apache-2.0)
+once_cell 1.21.4 (MIT OR Apache-2.0)
+p256 0.13.2 (Apache-2.0 OR MIT)
+ppv-lite86 0.2.21 (MIT OR Apache-2.0)
+primeorder 0.13.6 (Apache-2.0 OR MIT)
+radium 0.7.0 (MIT)
+rand 0.8.7 (MIT OR Apache-2.0)
+rand_chacha 0.3.1 (MIT OR Apache-2.0)
+rand_core 0.6.4 (MIT OR Apache-2.0)
+revm 42.0.1 (MIT)
+revm-bytecode 42.0.0 (MIT)
+revm-context 42.0.0 (MIT)
+revm-context-interface 42.0.0 (MIT)
+revm-database 42.0.0 (MIT)
+revm-database-interface 42.0.0 (MIT)
+revm-handler 42.0.1 (MIT)
+revm-inspector 42.0.1 (MIT)
+revm-interpreter 42.0.0 (MIT)
+revm-precompile 42.0.1 (MIT)
+revm-primitives 42.0.0 (MIT)
+revm-state 42.0.0 (MIT)
+revm-wasm-abi 0.0.0 (MIT)
+revm-wasm-core 0.0.0 (MIT)
+rfc6979 0.4.0 (Apache-2.0 OR MIT)
+ripemd 0.2.0 (MIT OR Apache-2.0)
+ruint 1.20.0 (MIT)
+sec1 0.7.3 (Apache-2.0 OR MIT)
+sha2 0.10.9 (MIT OR Apache-2.0)
+sha2 0.11.0 (MIT OR Apache-2.0)
+sha3 0.11.0 (MIT OR Apache-2.0)
+signature 2.2.0 (Apache-2.0 OR MIT)
+subtle 2.6.1 (BSD-3-Clause)
+tap 1.0.1 (MIT)
+thiserror 2.0.19 (MIT OR Apache-2.0)
+typenum 1.20.1 (MIT OR Apache-2.0)
+wyz 0.5.1 (MIT)
+zerocopy 0.8.55 (BSD-2-Clause OR Apache-2.0 OR MIT)
+zeroize 1.9.0 (Apache-2.0 OR MIT)
