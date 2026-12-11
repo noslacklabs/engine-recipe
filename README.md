@@ -12,7 +12,7 @@ site runs in the browser and in CI:
 - **Java compiler**: OpenJDK javac (GPL version 2 with the Classpath Exception) and TeaVM, with the corresponding
   source as a release: see [`engines/java/README.md`](engines/java/README.md).
 - **VHDL engine**: NVC r1.23.1 (GPL version 3 or later) compiled to WebAssembly, with its complete corresponding
-  source as a release: see [`engines/nvc/README.md`](engines/nvc/README.md).
+  source in the repository: see [`engines/nvc/README.md`](engines/nvc/README.md).
 
 Icarus Verilog is licensed under the **GNU GPL version 2 or later**. Serving the compiled
 `ivl.wasm` and `vvp.wasm` to visitors' browsers is distribution, so the source, the port

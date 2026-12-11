@@ -46,16 +46,19 @@ musl, dlmalloc and compiler-rt. `notices/WRITTEN-OFFER.txt` is the written offer
 
 ## Corresponding source
 
-Release [`nvc-a50d0f839a73`](https://github.com/noslacklabs/engine-recipe/releases/tag/nvc-a50d0f839a73) carries
-these archives (`git archive` of the commit named, with the folder prefix shown). `SOURCES.sha256` lists their
-digests, and `fetch-sources.sh` downloads them from that release and checks them.
+`sources/` holds these archives (`git archive` of the commit named, with the folder prefix shown); `SOURCES.sha256`
+lists their digests (`cd sources && sha256sum -c ../SOURCES.sha256`). Tag `nvc-a50d0f839a73` marks the commit that
+matches the served engine.
 
 | Archive | Upstream |
 | --- | --- |
 | `nvc-r1.23.1-fab54a9e9696.tar.gz` | nickg/nvc at `fab54a9e96964b431050d837e163c22282a1df6c` |
 | `zlib-1.3.1.tar.gz` | madler/zlib, tag `v1.3.1` |
 | `zstd-1.5.7.tar.gz` | facebook/zstd, tag `v1.5.7` |
-| `emscripten-6.0.6-ce75e0688409.tar.gz` | emscripten-core/emscripten at `ce75e06884093bcefb86a6b8fd56a5d62a4cc245` (the libc, dlmalloc and compiler-rt sources linked into the module) |
+
+The libc (musl), dlmalloc and compiler-rt linked into the module come from Emscripten 6.0.6
+(<https://github.com/emscripten-core/emscripten> at `ce75e06884093bcefb86a6b8fd56a5d62a4cc245`, `system/lib`),
+under the permissive licences in `notices/NOTICES.txt`.
 
 ## Build
 
