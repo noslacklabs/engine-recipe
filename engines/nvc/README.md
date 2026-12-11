@@ -47,8 +47,8 @@ musl, dlmalloc and compiler-rt. `notices/WRITTEN-OFFER.txt` is the written offer
 ## Corresponding source
 
 `sources/` holds these archives (`git archive` of the commit named, with the folder prefix shown); `SOURCES.sha256`
-lists their digests (`cd sources && sha256sum -c ../SOURCES.sha256`). Tag `nvc-a50d0f839a73` marks the commit that
-matches the served engine.
+lists their digests (`cd sources && sha256sum -c ../SOURCES.sha256`). The site links to the commit of this folder that
+matches the engine it serves (engine id `a50d0f839a73`).
 
 | Archive | Upstream |
 | --- | --- |

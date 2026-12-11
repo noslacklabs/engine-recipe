@@ -4,7 +4,7 @@ The browser VHDL engine serves nvc.mjs, nvc.wasm, nvc-libs-core.bin and nvc-libs
 NVC r1.23.1 (commit fab54a9e96964b431050d837e163c22282a1df6c), distributed under the GNU General Public License,
 version 3 or later, built with the patch, stubs and build script in engines/nvc of
 https://github.com/noslacklabs/engine-recipe. The complete corresponding source (the NVC, zlib and zstd source
-archives with their SHA-256 digests) is in engines/nvc/sources of that repository at tag nvc-a50d0f839a73.
+archives with their SHA-256 digests) is in engines/nvc/sources of that repository.
 
 NoSlack Labs will give anyone who asks a complete machine-readable copy of the corresponding source for the NVC
 binaries served here. This offer is valid for at least three years from the date these binaries were last
