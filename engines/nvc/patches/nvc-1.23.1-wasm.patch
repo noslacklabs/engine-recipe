@@ -1,0 +1,479 @@
+diff --git a/src/jit/jit-code.c b/src/jit/jit-code.c
+index 53f190e..dd86766 100644
+--- a/src/jit/jit-code.c
++++ b/src/jit/jit-code.c
+@@ -600,7 +600,9 @@ void code_blob_finalise(code_blob_t *blob, jit_entry_fn_t *entry)
+       nvc_printf("$$\n");
+    }
+ 
++#ifndef __EMSCRIPTEN__
+    __builtin___clear_cache((char *)span->base, (char *)blob->wptr);
++#endif
+ 
+    thread_wx_mode(WX_EXECUTE);
+ 
+@@ -858,6 +860,7 @@ static void *code_emit_trampoline(code_blob_t *blob, void *dest)
+       __IMM64((uintptr_t)dest)
+    };
+ #else
++   const uint8_t veneer[1] = { 0 };   // E7 wasm: no native code
+    should_not_reach_here();
+ #endif
+ 
+diff --git a/src/jit/jit-ffi.c b/src/jit/jit-ffi.c
+index 250df28..7a61ae0 100644
+--- a/src/jit/jit-ffi.c
++++ b/src/jit/jit-ffi.c
+@@ -122,6 +122,8 @@ static jit_dll_t *ffi_load_exe(void)
+    HMODULE exe_handle = GetModuleHandle(NULL);
+    if (exe_handle == NULL)
+       fatal("failed to get handle to main process");
++#elif defined __EMSCRIPTEN__
++   void *exe_handle = NULL;   // E7 wasm: symbols come from e7_wasm_find_symbol
+ #else
+    void *exe_handle = dlopen(NULL, RTLD_NOW);
+    if (exe_handle == NULL)
+@@ -280,6 +282,9 @@ void *ffi_find_symbol(jit_dll_t *dll, const char *name)
+    else {
+ #ifdef __MINGW32__
+       return (void *)(uintptr_t)GetProcAddress(dll->handle, name);
++#elif defined __EMSCRIPTEN__
++      extern void *e7_wasm_find_symbol(const char *name);
++      return dll->handle == NULL ? e7_wasm_find_symbol(name) : NULL;
+ #else
+       return dlsym(dll->handle, name);
+ #endif
+@@ -604,3 +609,7 @@ size_t ffi_closure_size(const ffi_closure_t *c)
+ 
+    return sizeof(ffi_closure_t) + (c->nargs - 1) * sizeof(jit_scalar_t);
+ }
++
++#ifdef __EMSCRIPTEN__
++#include "jit-wasm-syms.c"
++#endif
+diff --git a/src/jit/jit-interp.c b/src/jit/jit-interp.c
+index d9e0fe6..ee5f0bd 100644
+--- a/src/jit/jit-interp.c
++++ b/src/jit/jit-interp.c
+@@ -940,9 +940,39 @@ static void interp_vec4op(jit_interp_t *state, jit_ir_t *ir)
+    __nvc_vec4op(ir->arg1.int64, state->anchor, state->args, ir->arg2.int64);
+ }
+ 
++#ifdef __EMSCRIPTEN__
++// E7 wasm: a deterministic instruction budget (fuel) for the interpreter,
++// read once from E7_FUEL (IR operations; 0 or unset means unlimited)
++static int64_t e7_fuel_left = -1;
++
++static void e7_fuel_init(void)
++{
++   const char *env = getenv("E7_FUEL");
++   const long long n = env ? atoll(env) : 0;
++   e7_fuel_left = n > 0 ? n : INT64_MAX;
++}
++
++__attribute__((noreturn, noinline))
++static void e7_out_of_fuel(void)
++{
++   fflush(stdout);
++   fputs("\ne7: instruction limit reached\n", stderr);
++   fflush(stderr);
++   _Exit(124);
++}
++#endif
++
+ static void interp_loop(jit_interp_t *state)
+ {
++#ifdef __EMSCRIPTEN__
++   if (__builtin_expect(e7_fuel_left < 0, 0))
++      e7_fuel_init();
++#endif
+    for (;;) {
++#ifdef __EMSCRIPTEN__
++      if (__builtin_expect(--e7_fuel_left < 0, 0))
++         e7_out_of_fuel();
++#endif
+       JIT_ASSERT(state->pc < state->func->nirs);
+       jit_ir_t *ir = &(state->func->irbuf[state->pc++]);
+       switch (ir->op) {
+@@ -1126,6 +1156,10 @@ static void interp_loop(jit_interp_t *state)
+    }
+ }
+ 
++#ifdef __EMSCRIPTEN__
++int e7_depth = 0;   // E7 wasm: interpreter call depth
++#endif
++
+ void jit_interp(jit_func_t *f, jit_anchor_t *caller, jit_scalar_t *args,
+                 tlab_t *tlab)
+ {
+@@ -1141,6 +1175,22 @@ void jit_interp(jit_func_t *f, jit_anchor_t *caller, jit_scalar_t *args,
+    if (f->next_tier && --(f->hotness) <= 0)
+       jit_tier_up(f);
+ 
++#ifdef __EMSCRIPTEN__
++   // E7 wasm: bound the call depth so deep recursion ends cleanly
++   // rather than overflowing the host call stack
++   static int e7_max_depth = 0;
++   if (e7_max_depth == 0) {
++      const char *env = getenv("E7_DEPTH");
++      e7_max_depth = (env && atoi(env) > 0) ? atoi(env) : 1000;
++   }
++   if (++e7_depth > e7_max_depth) {
++      fflush(stdout);
++      fputs("\ne7: call depth limit reached\n", stderr);
++      fflush(stderr);
++      _Exit(125);
++   }
++#endif
++
+    jit_anchor_t anchor = {
+       .caller    = caller,
+       .func      = f,
+@@ -1170,4 +1220,7 @@ void jit_interp(jit_func_t *f, jit_anchor_t *caller, jit_scalar_t *args,
+    };
+ 
+    interp_loop(&state);
++#ifdef __EMSCRIPTEN__
++   e7_depth--;
++#endif
+ }
+diff --git a/src/jit/jit-intrin.c b/src/jit/jit-intrin.c
+index 1368e1a..6cf3f0b 100644
+--- a/src/jit/jit-intrin.c
++++ b/src/jit/jit-intrin.c
+@@ -133,6 +133,15 @@ static const uint8_t not_table[1][16] = {
+ };
+ #endif
+ 
++#if !(defined HAVE_SSE41 || defined HAVE_NEON)
++static const uint32_t spread_nibble[16] = {
++   0x02020202, 0x03020202, 0x02030202, 0x03030202,
++   0x02020302, 0x03020302, 0x02030302, 0x03030302,
++   0x02020203, 0x03020203, 0x02030203, 0x03030203,
++   0x02020303, 0x03020303, 0x02030303, 0x03030303,
++};
++#endif
++
+ #if defined HAVE_SSE41 || defined HAVE_NEON
+ 
+ // Compressed lookup tables for vectorised intrinsics.  Note the
+diff --git a/src/jit/jit-tramp.c b/src/jit/jit-tramp.c
+index 4844eb1..7011b28 100644
+--- a/src/jit/jit-tramp.c
++++ b/src/jit/jit-tramp.c
+@@ -74,6 +74,10 @@ bool jit_trampoline(jit_thread_local_t *thread, jit_func_t *f,
+    const int rc = __builtin_setjmp(jmp_buf);
+ #else
+    sigjmp_buf jmp_buf;
++#ifdef __EMSCRIPTEN__
++   extern int e7_depth;
++   const int e7_saved_depth = e7_depth;
++#endif
+    const int rc = sigsetjmp(jmp_buf, 0);
+ #endif
+ 
+@@ -88,6 +92,9 @@ bool jit_trampoline(jit_thread_local_t *thread, jit_func_t *f,
+       return true;
+    }
+    else {
++#ifdef __EMSCRIPTEN__
++      e7_depth = e7_saved_depth;
++#endif
+       relaxed_store(&thread->jmp_buf, NULL);
+       thread->anchor = NULL;
+       return false;
+diff --git a/src/jit/jit-wasm-syms.c b/src/jit/jit-wasm-syms.c
+new file mode 100644
+index 0000000..38a8bcb
+--- /dev/null
++++ b/src/jit/jit-wasm-syms.c
+@@ -0,0 +1,143 @@
++// E7 wasm port: a static table for "INTERNAL" foreign symbols, which the
++// native build resolves with dlsym on the executable. Each entry is wrapped
++// to the ffi_internal_t signature, since wasm traps on a mismatched call.
++#ifdef __EMSCRIPTEN__
++#include "util.h"
++#include "jit/jit.h"
++#include "jit/jit-ffi.h"
++#include <string.h>
++
++void _nvc_add_cover_item(jit_scalar_t *args);
++static void w_nvc_add_cover_item(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _nvc_add_cover_item(a); }
++void _nvc_create_cover_scope(jit_scalar_t *args);
++static void w_nvc_create_cover_scope(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _nvc_create_cover_scope(a); }
++void _nvc_current_delta(jit_scalar_t *args, tlab_t *tlab);
++static void w_nvc_current_delta(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _nvc_current_delta(a, t); }
++void _nvc_ieee_warnings(jit_scalar_t *args, tlab_t *tlab);
++static void w_nvc_ieee_warnings(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _nvc_ieee_warnings(a, t); }
++void _nvc_increment_cover_item(jit_scalar_t *args);
++static void w_nvc_increment_cover_item(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _nvc_increment_cover_item(a); }
++void _nvc_random_get_next(jit_scalar_t *args);
++static void w_nvc_random_get_next(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _nvc_random_get_next(a); }
++void _nvc_set_cover_scope_name(jit_scalar_t *args);
++static void w_nvc_set_cover_scope_name(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _nvc_set_cover_scope_name(a); }
++void _polyfill_to_ostring_bit_vec(jit_scalar_t *args, tlab_t *tlab);
++static void w_polyfill_to_ostring_bit_vec(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _polyfill_to_ostring_bit_vec(a, t); }
++void _polyfill_to_string_real_format(jit_scalar_t *args, tlab_t *tlab);
++static void w_polyfill_to_string_real_format(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _polyfill_to_string_real_format(a, t); }
++void _std_env_clear_vhdl_assert(void);
++static void w_std_env_clear_vhdl_assert(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_env_clear_vhdl_assert(); }
++void _std_env_get_assert_format(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_env_get_assert_format(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_env_get_assert_format(a, t); }
++void _std_env_get_call_path(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_env_get_call_path(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_env_get_call_path(a, t); }
++void _std_env_get_vhdl_assert_count(jit_scalar_t *args);
++static void w_std_env_get_vhdl_assert_count(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_env_get_vhdl_assert_count(a); }
++void _std_env_get_vhdl_assert_enable(jit_scalar_t *args);
++static void w_std_env_get_vhdl_assert_enable(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_env_get_vhdl_assert_enable(a); }
++void _std_env_get_workingdir(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_env_get_workingdir(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_env_get_workingdir(a, t); }
++void _std_env_getenv(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_env_getenv(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_env_getenv(a, t); }
++void _std_env_set_assert_format(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_env_set_assert_format(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_env_set_assert_format(a, t); }
++void _std_env_set_assert_format_valid(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_env_set_assert_format_valid(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_env_set_assert_format_valid(a, t); }
++void _std_env_set_vhdl_assert_enable(jit_scalar_t *args);
++static void w_std_env_set_vhdl_assert_enable(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_env_set_vhdl_assert_enable(a); }
++void _std_env_stop(jit_scalar_t *args);
++static void w_std_env_stop(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_env_stop(a); }
++void _std_env_tool_version(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_env_tool_version(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_env_tool_version(a, t); }
++void _std_env_vhdl_version(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_env_vhdl_version(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_env_vhdl_version(a, t); }
++void _std_standard_now(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_standard_now(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_standard_now(a, t); }
++void _std_to_string_real(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_to_string_real(jit_scalar_t *a, tlab_t *t) { (void)a; (void)t; _std_to_string_real(a, t); }
++void _std_to_string_time(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_to_string_time(jit_scalar_t *a, tlab_t *t) { _std_to_string_time(a, t); }
++void _std_to_string_real_digits(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_to_string_real_digits(jit_scalar_t *a, tlab_t *t) { _std_to_string_real_digits(a, t); }
++void _std_to_string_real_format(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_to_string_real_format(jit_scalar_t *a, tlab_t *t) { _std_to_string_real_format(a, t); }
++void _std_to_hstring_bit_vec(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_to_hstring_bit_vec(jit_scalar_t *a, tlab_t *t) { _std_to_hstring_bit_vec(a, t); }
++void _std_to_ostring_bit_vec(jit_scalar_t *args, tlab_t *tlab);
++static void w_std_to_ostring_bit_vec(jit_scalar_t *a, tlab_t *t) { _std_to_ostring_bit_vec(a, t); }
++
++// Predefined file operations (FILE_CLOSE, ENDFILE, FLUSH and the 2019 ones), which lower.c binds by name.
++void __nvc_endfile(jit_scalar_t *args);
++static void w__nvc_endfile(jit_scalar_t *a, tlab_t *t) { (void)t; __nvc_endfile(a); }
++void __nvc_file_canseek(jit_scalar_t *args);
++static void w__nvc_file_canseek(jit_scalar_t *a, tlab_t *t) { (void)t; __nvc_file_canseek(a); }
++void __nvc_file_close(jit_scalar_t *args);
++static void w__nvc_file_close(jit_scalar_t *a, tlab_t *t) { (void)t; __nvc_file_close(a); }
++void __nvc_file_mode(jit_scalar_t *args);
++static void w__nvc_file_mode(jit_scalar_t *a, tlab_t *t) { (void)t; __nvc_file_mode(a); }
++void __nvc_file_position(jit_scalar_t *args);
++static void w__nvc_file_position(jit_scalar_t *a, tlab_t *t) { (void)t; __nvc_file_position(a); }
++void __nvc_file_size(jit_scalar_t *args);
++static void w__nvc_file_size(jit_scalar_t *a, tlab_t *t) { (void)t; __nvc_file_size(a); }
++void __nvc_file_state(jit_scalar_t *args);
++static void w__nvc_file_state(jit_scalar_t *a, tlab_t *t) { (void)t; __nvc_file_state(a); }
++void __nvc_flush(jit_scalar_t *args);
++static void w__nvc_flush(jit_scalar_t *a, tlab_t *t) { (void)t; __nvc_flush(a); }
++void __nvc_rewind(jit_scalar_t *args);
++static void w__nvc_rewind(jit_scalar_t *a, tlab_t *t) { (void)t; __nvc_rewind(a); }
++void __nvc_seek(jit_scalar_t *args);
++static void w__nvc_seek(jit_scalar_t *a, tlab_t *t) { (void)t; __nvc_seek(a); }
++void __nvc_truncate(jit_scalar_t *args);
++static void w__nvc_truncate(jit_scalar_t *a, tlab_t *t) { (void)t; __nvc_truncate(a); }
++
++static const struct { const char *name; ffi_internal_t fn; } e7_syms[] = {
++   { "__nvc_endfile", w__nvc_endfile },
++   { "__nvc_file_canseek", w__nvc_file_canseek },
++   { "__nvc_file_close", w__nvc_file_close },
++   { "__nvc_file_mode", w__nvc_file_mode },
++   { "__nvc_file_position", w__nvc_file_position },
++   { "__nvc_file_size", w__nvc_file_size },
++   { "__nvc_file_state", w__nvc_file_state },
++   { "__nvc_flush", w__nvc_flush },
++   { "__nvc_rewind", w__nvc_rewind },
++   { "__nvc_seek", w__nvc_seek },
++   { "__nvc_truncate", w__nvc_truncate },
++   { "_std_to_string_time", w_std_to_string_time },
++   { "_std_to_string_real_digits", w_std_to_string_real_digits },
++   { "_std_to_string_real_format", w_std_to_string_real_format },
++   { "_std_to_hstring_bit_vec", w_std_to_hstring_bit_vec },
++   { "_std_to_ostring_bit_vec", w_std_to_ostring_bit_vec },
++   { "_nvc_add_cover_item", w_nvc_add_cover_item },
++   { "_nvc_create_cover_scope", w_nvc_create_cover_scope },
++   { "_nvc_current_delta", w_nvc_current_delta },
++   { "_nvc_ieee_warnings", w_nvc_ieee_warnings },
++   { "_nvc_increment_cover_item", w_nvc_increment_cover_item },
++   { "_nvc_random_get_next", w_nvc_random_get_next },
++   { "_nvc_set_cover_scope_name", w_nvc_set_cover_scope_name },
++   { "_polyfill_to_ostring_bit_vec", w_polyfill_to_ostring_bit_vec },
++   { "_polyfill_to_string_real_format", w_polyfill_to_string_real_format },
++   { "_std_env_clear_vhdl_assert", w_std_env_clear_vhdl_assert },
++   { "_std_env_get_assert_format", w_std_env_get_assert_format },
++   { "_std_env_get_call_path", w_std_env_get_call_path },
++   { "_std_env_get_vhdl_assert_count", w_std_env_get_vhdl_assert_count },
++   { "_std_env_get_vhdl_assert_enable", w_std_env_get_vhdl_assert_enable },
++   { "_std_env_get_workingdir", w_std_env_get_workingdir },
++   { "_std_env_getenv", w_std_env_getenv },
++   { "_std_env_set_assert_format", w_std_env_set_assert_format },
++   { "_std_env_set_assert_format_valid", w_std_env_set_assert_format_valid },
++   { "_std_env_set_vhdl_assert_enable", w_std_env_set_vhdl_assert_enable },
++   { "_std_env_stop", w_std_env_stop },
++   { "_std_env_tool_version", w_std_env_tool_version },
++   { "_std_env_vhdl_version", w_std_env_vhdl_version },
++   { "_std_standard_now", w_std_standard_now },
++   { "_std_to_string_real", w_std_to_string_real },
++};
++
++void *e7_wasm_find_symbol(const char *name)
++{
++   for (size_t i = 0; i < sizeof(e7_syms) / sizeof(e7_syms[0]); i++)
++      if (strcmp(e7_syms[i].name, name) == 0)
++         return (void *)e7_syms[i].fn;
++   return NULL;
++}
++#endif
+diff --git a/src/object.h b/src/object.h
+index e1e8d27..62c312a 100644
+--- a/src/object.h
++++ b/src/object.h
+@@ -168,7 +168,7 @@ struct _object {
+ STATIC_ASSERT(sizeof(object_t) == 16);
+ 
+ typedef bool (*object_copy_pred_t)(object_t *, void *);
+-typedef bool (*object_copy_fn_t)(object_t *, void *);
++typedef void (*object_copy_fn_t)(object_t *, void *);
+ 
+ typedef struct _object_copy_ctx {
+    generation_t       generation;
+diff --git a/src/printf.c b/src/printf.c
+index ca4b05f..3c15c81 100644
+--- a/src/printf.c
++++ b/src/printf.c
+@@ -631,7 +631,11 @@ static void init_terminal_ostream(ostream_t *os, FILE *f)
+ 
+    const int saved_errno = errno;
+ 
++#ifdef __EMSCRIPTEN__
++   if (false) {   // E7 wasm: plain output, never a terminal
++#else
+    if (isatty(fileno(f))) {
++#endif
+       os->charset = utf8_terminal() ? CHARSET_UTF8 : CHARSET_ISO88591;
+       os->flags |= OS_TERMINAL;
+    }
+diff --git a/src/rt/fileio.c b/src/rt/fileio.c
+index 83c97d9..c0bbd6b 100644
+--- a/src/rt/fileio.c
++++ b/src/rt/fileio.c
+@@ -326,7 +326,10 @@ void __nvc_truncate(jit_scalar_t *args)
+          goto failed;
+    }
+ 
+-#if defined HAVE_FPURGE
++#if defined __EMSCRIPTEN__
++   // E7 wasm: no fpurge; fflush is enough for the in-memory file system
++   fflush(slot->file);
++#elif defined HAVE_FPURGE
+    if (fpurge(slot->file) != 0)
+       goto failed;
+ #elif defined HAVE___FPURGE
+diff --git a/src/rt/model.c b/src/rt/model.c
+index aba5d1f..7cae54a 100644
+--- a/src/rt/model.c
++++ b/src/rt/model.c
+@@ -1054,7 +1054,7 @@ static res_memo_t *memo_resolution_fn(rt_model_t *m, rt_signal_t *signal,
+          int8_t args[2] = { i, j };
+          jit_scalar_t result;
+          if (jit_try_call(m->jit, memo->closure.handle, &result,
+-                          memo->closure.args[0], args, 2)) {
++                          memo->closure.args[0].pointer, args, 2)) {
+             assert(result.integer < nlits && result.integer >= 0);
+             memo->tab2[i][j] = result.integer;
+          }
+@@ -1069,7 +1069,7 @@ static res_memo_t *memo_resolution_fn(rt_model_t *m, rt_signal_t *signal,
+       int8_t args[1] = { i };
+       jit_scalar_t result;
+       if (jit_try_call(m->jit, memo->closure.handle, &result,
+-                       memo->closure.args[0], args, 1)) {
++                       memo->closure.args[0].pointer, args, 1)) {
+          memo->tab1[i] = result.integer;
+          identity = identity && (memo->tab1[i] == i);
+       }
+@@ -1888,7 +1888,7 @@ static void call_resolution(rt_model_t *m, rt_nexus_t *n, res_memo_t *r,
+ 
+       jit_scalar_t result;
+       if (jit_try_call(m->jit, r->closure.handle, &result,
+-                       r->closure.args[0], inputs, nonnull))
++                       r->closure.args[0].pointer, inputs, nonnull))
+          put_driving(m, n, result.pointer + n->signal->offset
+                      + n->offset - rscope->offset);
+       else
+@@ -1917,7 +1917,7 @@ static void call_resolution(rt_model_t *m, rt_nexus_t *n, res_memo_t *r,
+             type *p = (type *)resolved;                                 \
+             jit_scalar_t result;                                        \
+             if (!jit_try_call(m->jit, r->closure.handle, &result,       \
+-                              r->closure.args[0], vals, nonnull))       \
++                              r->closure.args[0].pointer, vals, nonnull))       \
+                m->force_stop = true;                                    \
+             p[j] = result.integer;                                      \
+          } while (0)
+diff --git a/src/util.c b/src/util.c
+index 1e4f90d..0da57df 100644
+--- a/src/util.c
++++ b/src/util.c
+@@ -823,7 +823,11 @@ void term_init(void)
+ 
+    spin_wait();  // Dummy, to force linking thread.c
+ 
++#ifdef __EMSCRIPTEN__
++   bool is_tty = false;   // E7 wasm: plain output, no wrapping
++#else
+    bool is_tty = isatty(STDERR_FILENO);
++#endif
+ 
+ #ifdef __MINGW32__
+    if (!is_tty) {
+@@ -1075,6 +1079,10 @@ void nvc_munmap(void *ptr, size_t length)
+ {
+ #if ASAN_ENABLED
+    free(ptr);
++#elif defined __EMSCRIPTEN__
++   // E7 wasm: memory comes from posix_memalign and callers may release part
++   // of a block, so it is kept until the instance ends (one run per instance)
++   (void)ptr; (void)length;
+ #elif !defined __MINGW32__
+    if (munmap(ptr, length) != 0)
+       fatal_errno("munmap");
+@@ -1086,7 +1094,7 @@ void nvc_munmap(void *ptr, size_t length)
+ 
+ void *nvc_memalign(size_t align, size_t sz)
+ {
+-#if ASAN_ENABLED
++#if ASAN_ENABLED || defined __EMSCRIPTEN__
+    void *ptr;
+    if (posix_memalign(&ptr, align, sz) != 0)
+       fatal_errno("posix_memalign");
+diff --git a/src/vhpi/vhpi_user.h b/src/vhpi/vhpi_user.h
+index b83dbb4..02be410 100644
+--- a/src/vhpi/vhpi_user.h
++++ b/src/vhpi/vhpi_user.h
+@@ -110,6 +110,7 @@ extern "C" {
+ #endif
+ 
+ /* basic typedefs */
++#include <stdint.h>
+ #ifndef VHPI_TYPES
+ #define VHPI_TYPES
+ typedef uint32_t *vhpiHandleT;
+diff --git a/thirdparty/cpustate.c b/thirdparty/cpustate.c
+index 968bdf9..2654d96 100644
+--- a/thirdparty/cpustate.c
++++ b/thirdparty/cpustate.c
+@@ -180,6 +180,8 @@ void fill_cpu_state(struct cpu_state *cpu, ucontext_t *uc)
+    cpu->regs[13] = uc->uc_mcontext->__ss.__r13;
+    cpu->regs[14] = uc->uc_mcontext->__ss.__r14;
+    cpu->regs[15] = uc->uc_mcontext->__ss.__r15;
++#elif defined __EMSCRIPTEN__
++   (void)uc;   // E7 wasm: no machine context
+ #else
+ #error Please port fill_cpu_state to this OS/CPU combination
+ #endif

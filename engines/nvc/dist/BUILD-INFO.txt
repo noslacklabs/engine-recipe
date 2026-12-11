@@ -1,0 +1,5 @@
+nvc_repo=https://github.com/nickg/nvc
+nvc_commit=fab54a9e96964b431050d837e163c22282a1df6c
+zlib=v1.3.1 zstd=v1.5.7
+emscripten=emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.6 (ce75e06884093bcefb86a6b8fd56a5d62a4cc245)
+patch_sha256=9e01cc9eaa175b4b2e8d3ec56ac0aa1eb66234c45d05c2f63c0948d60fc79c9f
