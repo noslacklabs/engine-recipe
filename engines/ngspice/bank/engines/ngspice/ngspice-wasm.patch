@@ -1,0 +1,31 @@
+diff -ruN a/src/include/ngspice/macros.h b/src/include/ngspice/macros.h
+--- a/src/include/ngspice/macros.h
++++ b/src/include/ngspice/macros.h
+@@ -97,7 +97,13 @@
+     time = buffer.user / 60.0;				\
+ }
+ 
+-#ifdef HAVE_SIGSETJMP
++#if defined(__wasm32__)
++/* E12: WebAssembly has no signals, so nothing can reach a LONGJMP; a SETJMP site always takes its normal path. */
++# include <stdlib.h>
++# define SETJMP(env, save_signals) ((void) (env), 0)
++# define LONGJMP(env, retval) abort()
++# define JMP_BUF jmp_buf
++#elif defined(HAVE_SIGSETJMP)
+ # define SETJMP(env, save_signals) sigsetjmp(env, save_signals)
+ # define LONGJMP(env, retval) siglongjmp(env, retval)
+ # define JMP_BUF sigjmp_buf
+diff -ruN a/src/include/ngspice/optdefs.h b/src/include/ngspice/optdefs.h
+--- a/src/include/ngspice/optdefs.h
++++ b/src/include/ngspice/optdefs.h
+@@ -153,6 +153,9 @@
+ };
+ 
+ /* gtri - end   - wbk - add new options */
++#else
++/* E12: ngspice 47 still names this option in cktsopt.c when XSPICE is disabled */
++enum { OPT_ENH_RSHUNT = 108 };
+ #endif
+ 
+ #define OPT_TOTALDEV 200 /* Total devices in the netlist */

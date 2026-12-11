@@ -1,0 +1,13 @@
+# The build toolchain, pinned by the SHA-256 of each Ubuntu 24.04 (noble) package, as the signed archive index lists it.
+# Fetch: bash engines/ngspice/build.sh --fetch-toolchain <dir>, then install them with: sudo apt-get install <dir>/*.deb
+# build.sh checks that each package is installed at exactly this version and that dpkg --verify finds its files unchanged.
+# package                 version                              sha256                                                            archive path (http://archive.ubuntu.com/ubuntu/)
+emscripten                3.1.6~dfsg-7                         b3583e5659616bdd3dceac5cd6835fb63374a0dc661d7788c0e2bd7bff25656e  pool/universe/e/emscripten/emscripten_3.1.6~dfsg-7_all.deb
+clang-15                  1:15.0.7-14build3                    d7c0987187f9c3d782019c25b46fd93917daade274ca1b3cadf4dcc464daf1da  pool/universe/l/llvm-toolchain-15/clang-15_15.0.7-14build3_amd64.deb
+lld-15                    1:15.0.7-14build3                    963d3efb34d32d08161a9e0cd2f1d279464bbf130f6093cc5be295e73798527e  pool/universe/l/llvm-toolchain-15/lld-15_15.0.7-14build3_amd64.deb
+llvm-15                   1:15.0.7-14build3                    0e5a8a1fc3cf9b21a0b262d39d53dd411c72e5df400a54787cde53210591bf70  pool/universe/l/llvm-toolchain-15/llvm-15_15.0.7-14build3_amd64.deb
+libllvm15t64              1:15.0.7-14build3                    a486f3bdd974133edb049b5f3396f9e75cf7894b9e91008407bec9885a2f33d9  pool/universe/l/llvm-toolchain-15/libllvm15t64_15.0.7-14build3_amd64.deb
+libclang-cpp15t64         1:15.0.7-14build3                    f8d97bedcaefa5db1bf4b7ee2fb30fabc27b9cabd80c0fc3cd56811829023aaa  pool/universe/l/llvm-toolchain-15/libclang-cpp15t64_15.0.7-14build3_amd64.deb
+libclang-common-15-dev    1:15.0.7-14build3                    59184ebbb1945cfd07fd839accf2723fa032879de4fab900a87c5e49ae20cfe0  pool/universe/l/llvm-toolchain-15/libclang-common-15-dev_15.0.7-14build3_amd64.deb
+binaryen                  108-1                                ef81caebd1cc28028cc5a3054cdebf500c3c1c6243438d224dd8c1614ff90644  pool/universe/b/binaryen/binaryen_108-1_amd64.deb
+wabt                      1.0.34+dsfg2+~cs1.0.32-1ubuntu2      ac76092c4ce135ea946f3f9b60b13cd0e1cbbbb8ae96c2bf4838b45950e833aa  pool/universe/w/wabt/wabt_1.0.34+dsfg2+~cs1.0.32-1ubuntu2_amd64.deb

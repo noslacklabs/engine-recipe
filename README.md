@@ -13,6 +13,9 @@ site runs in the browser and in CI:
   source as a release: see [`engines/java/README.md`](engines/java/README.md).
 - **VHDL engine**: NVC r1.23.1 (GPL version 3 or later) compiled to WebAssembly, with its complete corresponding
   source in the repository: see [`engines/nvc/README.md`](engines/nvc/README.md).
+- **Circuit simulator engine**: ngspice 47 (Modified BSD, with numparam under the LGPL version 2 or later) compiled to
+  WebAssembly, with its complete corresponding source in the repository: see
+  [`engines/ngspice/README.md`](engines/ngspice/README.md).
 
 Icarus Verilog is licensed under the **GNU GPL version 2 or later**. Serving the compiled
 `ivl.wasm` and `vvp.wasm` to visitors' browsers is distribution, so the source, the port

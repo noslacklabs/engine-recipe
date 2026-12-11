@@ -1,0 +1,14 @@
+ngspice_url=https://downloads.sourceforge.net/project/ngspice/ng-spice-rework/47/ngspice-47.tar.gz
+ngspice_sha256=894e649651f1838a14095e5a5439e7d3aa63e87ede14d283173fda4fcdef675f
+patch_sha256=ff5dc1e370374574f2bc441c95ff8d83108980e3ad311d209a18941ffb167527
+configure=--disable-xspice --disable-osdi --disable-klu --with-readline=no --with-fftw3=no --disable-openmp --without-x --disable-debug --disable-shared --enable-static
+cflags=-O2 -mmutable-globals -msign-ext -mnontrapping-fptoint -mbulk-memory
+source_date_epoch=1786368417
+emscripten=emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.6 ()
+clang=Ubuntu clang version 15.0.7
+binaryen=wasm-opt version 108
+wabt=1.0.34
+toolchain_lock_sha256=a4f6f04f258770cc97b812cb2eb9eae3adffec1f620a336bdd065c50c8068f2a
+wabt_js_url=https://registry.npmjs.org/wabt/-/wabt-1.0.39.tgz
+wabt_js_sha256=a10d4f4b15b91de8ab2ccb4700ef12185736f0bc96ee809e53ab17f7ea743fd2
+metered_text_sha256=0b63b41f4af716af510dd9b15e75e7c47b1f960da9765bd76ed2e98eb4635e7f

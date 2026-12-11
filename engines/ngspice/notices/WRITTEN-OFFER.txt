@@ -1,0 +1,11 @@
+Written offer for corresponding source (LGPL-2.0-or-later, numparam)
+
+The browser circuit simulator engine serves ngspice.metered.wasm, which contains ngspice 47 (with numparam,
+src/frontend/numparam, licensed under the GNU Library General Public License, version 2 or later), built with the
+patch, driver, stubs and build script in engines/ngspice of https://github.com/noslacklabs/engine-recipe. The
+complete corresponding source (the ngspice 47 release tarball, with its SHA-256 digest, and the build recipe) is in
+engines/ngspice of that repository.
+
+NoSlack Labs will give anyone who asks a complete machine-readable copy of the corresponding source for the ngspice
+module served here. This offer is valid for at least three years from the date this module was last distributed.
+Ask at feedback@noslacklabs.com.
