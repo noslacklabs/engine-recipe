@@ -1,0 +1,235 @@
+diff -ru patch-a/generic/tclBasic.c patch-b/generic/tclBasic.c
+--- patch-a/generic/tclBasic.c	2026-12-07 09:06:38.810672435 +0000
++++ patch-b/generic/tclBasic.c	2026-12-07 12:08:42.990666169 +0000
+@@ -7737,6 +7737,10 @@
+     int objc,			/* Actual parameter count. */
+     Tcl_Obj *const *objv)	/* Actual parameter vector. */
+ {
++#if defined(__wasm32__)
++    /* E9: int() truncates to C long, 64 bits on the Linux tclsh this build matches. */
++    return ExprWideFunc(clientData, interp, objc, objv);
++#endif
+     long iResult;
+     Tcl_Obj *objPtr;
+     if (ExprEntierFunc(NULL, interp, objc, objv) != TCL_OK) {
+diff -ru patch-a/generic/tclBinary.c patch-b/generic/tclBinary.c
+--- patch-a/generic/tclBinary.c	2026-12-07 12:08:42.430665139 +0000
++++ patch-b/generic/tclBinary.c	2026-12-07 12:08:42.980666151 +0000
+@@ -1863,6 +1863,31 @@
+  *----------------------------------------------------------------------
+  */
+ 
++#if defined(__wasm32__)
++/*
++ * E9: on Linux a C long has 64 bits, so the 8-, 16- and 32-bit formats accept any value a 64-bit long accepts and
++ * store its low bits. A wide integer is that long here.
++ */
++
++static int
++E9FormatLong(
++    Tcl_Interp *interp,
++    Tcl_Obj *objPtr,
++    long *longPtr)
++{
++    Tcl_WideInt w;
++
++    if (TclGetWideIntFromObj(interp, objPtr, &w) != TCL_OK) {
++	return TCL_ERROR;
++    }
++    *longPtr = (long) w;
++    return TCL_OK;
++}
++#   define E9_FORMAT_LONG E9FormatLong
++#else
++#   define E9_FORMAT_LONG TclGetLongFromObj
++#endif
++
+ static int
+ FormatNumber(
+     Tcl_Interp *interp,		/* Current interpreter, used to report
+@@ -1963,7 +1988,7 @@
+     case 'i':
+     case 'I':
+     case 'n':
+-	if (TclGetLongFromObj(interp, src, &value) != TCL_OK) {
++	if (E9_FORMAT_LONG(interp, src, &value) != TCL_OK) {
+ 	    return TCL_ERROR;
+ 	}
+ 	if (NeedReversing(type)) {
+@@ -1985,7 +2010,7 @@
+     case 's':
+     case 'S':
+     case 't':
+-	if (TclGetLongFromObj(interp, src, &value) != TCL_OK) {
++	if (E9_FORMAT_LONG(interp, src, &value) != TCL_OK) {
+ 	    return TCL_ERROR;
+ 	}
+ 	if (NeedReversing(type)) {
+@@ -2001,7 +2026,7 @@
+ 	 * 8-bit integer values.
+ 	 */
+     case 'c':
+-	if (TclGetLongFromObj(interp, src, &value) != TCL_OK) {
++	if (E9_FORMAT_LONG(interp, src, &value) != TCL_OK) {
+ 	    return TCL_ERROR;
+ 	}
+ 	*(*cursorPtr)++ = UCHAR(value);
+diff -ru patch-a/generic/tclInt.h patch-b/generic/tclInt.h
+--- patch-a/generic/tclInt.h	2026-12-07 12:08:42.250664810 +0000
++++ patch-b/generic/tclInt.h	2026-12-07 12:08:42.980666151 +0000
+@@ -4534,6 +4534,17 @@
+ MODULE_SCOPE size_t TclEnvEpoch;	/* Epoch of the tcl environment
+ 					 * (if changed with tcl-env). */
+ 
++/*
++ * E9: unsigned long has 64 bits on the Linux tclsh this wasm32 build matches. A number field in a format string
++ * that Linux reads with strtoul is read the same way here, then narrowed as on Linux.
++ */
++
++#if defined(__wasm32__)
++#   define E9_STRTOUL strtoull
++#else
++#   define E9_STRTOUL strtoul
++#endif
++
+ #endif /* _TCLINT */
+ 
+ /*
+diff -ru patch-a/generic/tclScan.c patch-b/generic/tclScan.c
+--- patch-a/generic/tclScan.c	2026-12-07 09:06:38.810672435 +0000
++++ patch-b/generic/tclScan.c	2026-12-07 12:08:42.990666169 +0000
+@@ -693,7 +693,7 @@
+ 	 */
+ 
+ 	if ((ch < 0x80) && isdigit(UCHAR(ch))) {	/* INTL: "C" locale. */
+-	    width = (int) strtoul(format-1, (char **) &format, 10);/* INTL: "C" locale. */
++	    width = (int) E9_STRTOUL(format-1, (char **) &format, 10);/* INTL: "C" locale. */
+ 	    format += TclUtfToUniChar(format, &ch);
+ 	} else {
+ 	    width = 0;
+@@ -718,6 +718,12 @@
+ 	case 'h':
+ 	    format += TclUtfToUniChar(format, &ch);
+ 	}
++#if defined(__wasm32__)
++	/* E9: %d, %u, %o and %x store a C long, 64 bits on Linux. */
++	if (!(flags & SCAN_BIG)) {
++	    flags |= SCAN_LONGER;
++	}
++#endif
+ 
+ 	/*
+ 	 * Handle the various field types.
+diff -ru patch-a/generic/tclStringObj.c patch-b/generic/tclStringObj.c
+--- patch-a/generic/tclStringObj.c	2026-12-07 09:06:38.810672435 +0000
++++ patch-b/generic/tclStringObj.c	2026-12-07 12:08:42.980666151 +0000
+@@ -1931,7 +1931,7 @@
+ 
+ 	newXpg = 0;
+ 	if (isdigit(UCHAR(ch))) {
+-	    int position = strtoul(format, &end, 10);
++	    int position = E9_STRTOUL(format, &end, 10);
+ 
+ 	    if (*end == '$') {
+ 		newXpg = 1;
+@@ -1998,7 +1998,7 @@
+ 
+ 	width = 0;
+ 	if (isdigit(UCHAR(ch))) {
+-	    width = strtoul(format, &end, 10);
++	    width = E9_STRTOUL(format, &end, 10);
+ 	    if (width < 0) {
+ 		msg = overflow;
+ 		errCode = "OVERFLOW";
+@@ -2040,7 +2040,7 @@
+ 	    step = TclUtfToUniChar(format, &ch);
+ 	}
+ 	if (isdigit(UCHAR(ch))) {
+-	    precision = strtoul(format, &end, 10);
++	    precision = E9_STRTOUL(format, &end, 10);
+ 	    format = end;
+ 	    step = TclUtfToUniChar(format, &ch);
+ 	} else if (ch == '*') {
+@@ -2088,6 +2088,12 @@
+ 	    }
+ 	}
+ 
++#if defined(__wasm32__)
++	/* E9: without h, l or ll an integer conversion uses C long, 64 bits on Linux. */
++	if (!useShort && !useBig) {
++	    useWide = 1;
++	}
++#endif
+ 	format += step;
+ 	span = format;
+ 
+diff -ru patch-a/generic/tclVar.c patch-b/generic/tclVar.c
+--- patch-a/generic/tclVar.c	2026-12-07 12:08:42.810665839 +0000
++++ patch-b/generic/tclVar.c	2026-12-07 12:08:42.980666151 +0000
+@@ -4921,7 +4921,7 @@
+     if ((string[0] != 's') || (string[1] != '-')) {
+ 	goto syntax;
+     }
+-    id = strtoul(string+2, &end, 10);
++    id = E9_STRTOUL(string+2, &end, 10);
+     if ((end == (string+2)) || (*end != '-')) {
+ 	goto syntax;
+     }
+diff -ru patch-a/generic/tclZlib.c patch-b/generic/tclZlib.c
+--- patch-a/generic/tclZlib.c	2026-12-07 12:08:42.640665527 +0000
++++ patch-b/generic/tclZlib.c	2026-12-07 12:08:42.980666151 +0000
+@@ -398,6 +398,28 @@
+  *----------------------------------------------------------------------
+  */
+ 
++#if defined(__wasm32__)
++/*
++ * E9: Linux reads the time as a 64-bit long into a 64-bit uLong; the gzip header keeps its low 32 bits, which is
++ * what this 32-bit uLong holds.
++ */
++
++static int
++E9HeaderTime(
++    Tcl_Interp *interp,
++    Tcl_Obj *objPtr,
++    uLong *timePtr)
++{
++    Tcl_WideInt w;
++
++    if (TclGetWideIntFromObj(interp, objPtr, &w) != TCL_OK) {
++	return TCL_ERROR;
++    }
++    *timePtr = (uLong) w;
++    return TCL_OK;
++}
++#endif
++
+ static int
+ GenerateHeader(
+     Tcl_Interp *interp,		/* Where to put error messages. */
+@@ -499,8 +521,13 @@
+ 
+     if (TclDictGet(interp, dictObj, "time", &value) != TCL_OK) {
+ 	goto error;
++#if defined(__wasm32__)
++    } else if (value != NULL && E9HeaderTime(interp, value,
++	    &headerPtr->header.time) != TCL_OK) {
++#else
+     } else if (value != NULL && Tcl_GetLongFromObj(interp, value,
+ 	    (long *) &headerPtr->header.time) != TCL_OK) {
++#endif
+ 	goto error;
+     }
+ 
+@@ -580,7 +607,11 @@
+     }
+     if (headerPtr->time != 0 /* magic - no time */) {
+ 	TclDictPut(NULL, dictObj, "time",
++#if defined(__wasm32__)
++		Tcl_NewWideIntObj((Tcl_WideInt) headerPtr->time));
++#else
+ 		Tcl_NewLongObj((long) headerPtr->time));
++#endif
+     }
+     if (headerPtr->text != Z_UNKNOWN) {
+ 	TclDictPutString(NULL, dictObj, "type",

@@ -1,0 +1,11 @@
+tcl=https://github.com/tcltk/tcl a41461296ca77d5f558703d6efd6694232141520 tree 7284198af1755343d0adafa9543a4201089831be
+tcl_patch_sha256=31291816c677bf09e3342966723cedcc6b0fc162555c6d72f61f512a13cbec2d
+cudd=https://github.com/cuddorg/cudd f54f533303640afd5dbe47a05ebeabb3066f2a25 tree 842ede7c817bc33e9cc63e3a53b2269365a6d7fa
+opensta=https://github.com/parallaxsw/OpenSTA 499e6e723c6a9aa341673a36d619104fa6822b23 tree dae8970d0d7d5b3dcc355524f4239096b7b2096b
+emscripten=emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.6 (ce75e06884093bcefb86a6b8fd56a5d62a4cc245)
+generators=flex 2.6.4; bison (GNU Bison) 3.8.2; SWIG Version 4.2.0; cmake 3.28.3; eigen 3.4.0
+wabt_url=https://github.com/WebAssembly/wabt/releases/download/1.0.37/wabt-1.0.37-ubuntu-20.04.tar.gz
+wabt_sha256=cfc675dc9b663d9adc8c75d982c1ba29f661448a2e026a67e71fe3f76a3e09f3
+wabt_js_url=https://registry.npmjs.org/wabt/-/wabt-1.0.39.tgz
+wabt_js_sha256=a10d4f4b15b91de8ab2ccb4700ef12185736f0bc96ee809e53ab17f7ea743fd2
+metered_text_sha256=c936a29e76a20cde1fa81b1d597d8c72c6eb28fc9df99f5a0eac4284cb04ff2b
