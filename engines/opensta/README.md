@@ -4,7 +4,7 @@ prep.noslacklabs.com runs static timing analysis scripts in the browser with
 [OpenSTA](https://github.com/parallaxsw/OpenSTA) 3.2.0, compiled to WebAssembly together with its own Tcl 8.6.18
 interpreter and CUDD 3.0.0. OpenSTA is licensed under the **GNU GPL version 3 or later**, so the module is too.
 Serving it to visitors' browsers is distribution, so its complete corresponding source and this build recipe are
-published here, and the upstream sources are attached to this engine's release.
+published here, with the upstream sources in `sources/`.
 
 ## Served files
 
@@ -44,9 +44,9 @@ OpenSTA, CUDD and Eigen are not modified.
 
 ## Corresponding source
 
-The release [`opensta-cbcfb400897f`](https://github.com/noslacklabs/engine-recipe/releases/tag/opensta-cbcfb400897f)
-(named for the engine id the site serves) holds these archives. `SOURCES.sha256` lists their digests
-(`sha256sum -c SOURCES.sha256` in the folder you downloaded them to).
+`sources/` holds these archives; `SOURCES.sha256` lists their digests (`cd sources && sha256sum -c ../SOURCES.sha256`).
+The site's licences page links to the commit of this folder that matches the engine it serves (engine id
+`3c28b72ca6e4`).
 
 | Archive | Upstream |
 | --- | --- |

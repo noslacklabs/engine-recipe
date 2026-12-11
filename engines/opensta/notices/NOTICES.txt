@@ -11,8 +11,8 @@ version, as OpenSTA is. Its complete corresponding source is: OpenSTA at the com
 https://github.com/tcltk/tcl/tree/a41461296ca77d5f558703d6efd6694232141520 with a small patch for WebAssembly,
 CUDD at https://github.com/cuddorg/cudd/tree/f54f533303640afd5dbe47a05ebeabb3066f2a25, Eigen 3.4.0, and noslacklabs'
 build recipe, main program, step meter and patch, which rebuild the module byte for byte. noslacklabs publishes all of
-it as this engine's release in https://github.com/noslacklabs/engine-recipe (the release named opensta- and the first
-12 characters of the engine id), linked from the site's licences page. The module is altered from upstream OpenSTA: it
+it, the upstream source archives included, in https://github.com/noslacklabs/engine-recipe under engines/opensta, at
+the commit linked from the site's licences page. The module is altered from upstream OpenSTA: it
 is linked with a different main program and instrumented for a step budget.
 
 ==== OpenSTA 3.2.0: LICENSE (GNU General Public License v3) ====

@@ -17,7 +17,7 @@ site runs in the browser and in CI:
   WebAssembly, with its complete corresponding source in the repository: see
   [`engines/ngspice/README.md`](engines/ngspice/README.md).
 - **Static timing engine**: OpenSTA 3.2.0 (GPL version 3 or later) with Tcl 8.6.18 and CUDD 3.0.0 compiled to
-  WebAssembly, with its upstream sources as a release: see [`engines/opensta/README.md`](engines/opensta/README.md).
+  WebAssembly, with its complete corresponding source in the repository: see [`engines/opensta/README.md`](engines/opensta/README.md).
 
 Icarus Verilog is licensed under the **GNU GPL version 2 or later**. Serving the compiled
 `ivl.wasm` and `vvp.wasm` to visitors' browsers is distribution, so the source, the port
