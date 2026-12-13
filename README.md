@@ -1,29 +1,30 @@
 # Browser engines: build recipes
 
-This repository holds the corresponding-source build recipes for the copyleft engines that the
-site runs in the browser and in CI:
+This repository holds the corresponding-source build recipes for the copyleft engines that
+[prep.noslacklabs.com](https://prep.noslacklabs.com) runs in the learner's browser and in CI. Each engine has its own
+folder with a README, its licence notices, the recipe or the exact upstream build it uses, and its complete
+corresponding source (in the repository or as a release). The site's Licenses page links each engine to the commit
+of this repository that matches the build it serves.
 
-- **Icarus Verilog** (`ivlpp`, `ivl`, `vvp`) compiled to WebAssembly with Emscripten: this page.
-- **Linux shell engine**: an x86 Linux guest (Linux, Bash, BusyBox, GNU tools, Git) on the v86
-  emulator, with its complete corresponding source as a release: see
-  [`engines/shell/README.md`](engines/shell/README.md).
-- **Solidity compiler**: the Solidity project's official 0.8.39 WebAssembly build (GPL version 3 or later), with its
-  complete corresponding source as a release: see [`engines/solidity/README.md`](engines/solidity/README.md).
-- **Java compiler**: OpenJDK javac (GPL version 2 with the Classpath Exception) and TeaVM, with the corresponding
-  source as a release: see [`engines/java/README.md`](engines/java/README.md).
-- **VHDL engine**: NVC r1.23.1 (GPL version 3 or later) compiled to WebAssembly, with its complete corresponding
-  source in the repository: see [`engines/nvc/README.md`](engines/nvc/README.md).
-- **Circuit simulator engine**: ngspice 47 (Modified BSD, with numparam under the LGPL version 2 or later) compiled to
-  WebAssembly, with its complete corresponding source in the repository: see
-  [`engines/ngspice/README.md`](engines/ngspice/README.md).
-- **Static timing engine**: OpenSTA 3.2.0 (GPL version 3 or later) with Tcl 8.6.18 and CUDD 3.0.0 compiled to
-  WebAssembly, with its complete corresponding source in the repository: see [`engines/opensta/README.md`](engines/opensta/README.md).
+| Engine | Licence | Where |
+| --- | --- | --- |
+| Icarus Verilog, upstream master of 2026-08-10 (Verilog simulation) | GPL-2.0-or-later | this page |
+| Linux shell (v86 guest: Linux, Bash, BusyBox, GNU tools, Git) | GPL-2.0, GPL-3.0-or-later and others, per component | [`engines/shell`](engines/shell/README.md), release `shell-44cfba8e0e7b` |
+| Solidity compiler 0.8.39 | GPL-3.0-or-later | [`engines/solidity`](engines/solidity/README.md), release `solidity-v0.8.39` |
+| Java compiler (OpenJDK javac and TeaVM) | GPL-2.0 with the Classpath Exception; Apache-2.0 | [`engines/java`](engines/java/README.md), release `java-90605515d5bd` |
+| VHDL engine (NVC r1.23.1) | GPL-3.0-or-later | [`engines/nvc`](engines/nvc/README.md) |
+| Circuit simulator (ngspice 47) | Modified BSD; numparam LGPL-2.0-or-later | [`engines/ngspice`](engines/ngspice/README.md) |
+| Static timing engine (OpenSTA 3.2.0 with Tcl 8.6.18 and CUDD 3.0.0) | GPL-3.0-or-later | [`engines/opensta`](engines/opensta/README.md) |
+
+The rest of this page is the Icarus Verilog recipe:
+
+- **Icarus Verilog** (`ivlpp`, `ivl`, `vvp`) compiled to WebAssembly with Emscripten.
 
 Icarus Verilog is licensed under the **GNU GPL version 2 or later**. Serving the compiled
 `ivl.wasm` and `vvp.wasm` to visitors' browsers is distribution, so the source, the port
 patch and this build recipe are published here.
 
-It contains only the engine build: no application, no problem content, no private code.
+This repository contains only engine builds: no application, no problem content, no private code.
 
 ## Pinned versions
 
@@ -114,12 +115,14 @@ expected.sha256                   hashes of the six served engine files
 verify.sh                         rebuild and compare
 build/build-iverilog-wasm.sh      the build script
 build/patches/iverilog-wasm-port.patch
-engines/shell/                    the Linux shell engine (its own README and licence notes)
+engines/<name>/                   the other engines, each with its own README and licence notes:
+                                  shell, solidity, java, nvc, ngspice, opensta
 ```
 
 ## License
 
-The build script and patch in this repository are distributed under the **GNU General Public
-License, version 2 or later**, the same terms as Icarus Verilog. See `LICENSE` and `NOTICE`.
+The Icarus build script and patch in this repository are distributed under the **GNU General Public
+License, version 2 or later**, the same terms as Icarus Verilog. See `LICENSE` and `NOTICE`. Each folder under
+`engines/` states the licence of its own files and of the engine it builds.
 The Icarus Verilog source itself is not vendored here; clone the pinned commit as described
 above (the build script does this automatically).
