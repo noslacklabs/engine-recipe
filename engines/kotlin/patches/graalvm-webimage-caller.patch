@@ -1,0 +1,40 @@
+# E14 Kotlin: member-access checks with the null caller class Web Image reports.
+# Target: oracle/graal commit 95ce1499c8c96ab7d5a6697c5b4bf42160f3b68b
+# Applied automatically by engines/kotlin/graalvm.sh via `git -C graal apply --whitespace=nowarn`.
+#
+# Web Image cannot walk the stack, so Reflection.getCallerClass() returns null. Native Image's
+# AtomicReferenceFieldUpdater constructor passes that caller to Reflection.ensureMemberAccess, whose JDK 25
+# verifyMemberAccess requires a non-null caller: kotlinc's first lazy(PUBLICATION) (kotlin.SafePublicationLazyImpl,
+# via an AtomicReferenceFieldUpdater on a private field) failed at startup with ExceptionInInitializerError <-
+# RuntimeException <- NullPointerException. Web Image already allows every access in AccessibleObject.checkAccess
+# for the same reason; ensureMemberAccess now does the same, and getAccessCheckClass tolerates a null caller.
+
+--- a/web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/substitute/system/WebImageJavaLangSubstitutions.java
++++ b/web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/substitute/system/WebImageJavaLangSubstitutions.java
+@@ -610,6 +610,15 @@
+     public static Class<?> getCallerClass() {
+         return null;
+     }
++
++    /**
++     * The caller class is always null here (see getCallerClass above), and the JDK's
++     * verifyMemberAccess rejects a null caller with a NullPointerException. As in
++     * AccessibleObject.checkAccess below, any access is allowed.
++     */
++    @Substitute
++    public static void ensureMemberAccess(Class<?> currentClass, Class<?> memberClass, Class<?> targetClass, int modifiers) {
++    }
+ }
+ 
+ @TargetClass(value = ServiceLoader.class)
+--- a/substratevm/src/com.oracle.svm.core/src/com/oracle/svm/core/jdk/RecomputedFields.java
++++ b/substratevm/src/com.oracle.svm.core/src/com/oracle/svm/core/jdk/RecomputedFields.java
+@@ -199,7 +199,7 @@
+      * intentionally uses java.lang.Class rather than JVMCI metadata.
+      */
+     static Class<?> getAccessCheckClass(Class<?> tclass, Class<?> caller, int modifiers) {
+-        return Modifier.isProtected(modifiers) && tclass.isAssignableFrom(caller) && !isSamePackage(tclass, caller) ? caller : tclass;
++        return caller != null && Modifier.isProtected(modifiers) && tclass.isAssignableFrom(caller) && !isSamePackage(tclass, caller) ? caller : tclass;
+     }
+ 
+     private static boolean isSamePackage(Class<?> firstClass, Class<?> secondClass) {

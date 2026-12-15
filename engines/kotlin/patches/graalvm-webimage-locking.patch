@@ -1,0 +1,34 @@
+# E14 Kotlin: Web Image's implicit-exception support has no entry for unstructured locking.
+# Target: oracle/graal commit 95ce1499c8c96ab7d5a6697c5b4bf42160f3b68b
+# Applied automatically by engines/kotlin/graalvm.sh via `git -C graal apply --whitespace=nowarn`.
+#
+# Native Image's bytecode parser emits BytecodeExceptionKind.UNSTRUCTURED_LOCKING (an IllegalMonitorStateException)
+# where monitorenter/monitorexit are not provably balanced, which happens in kotlinc. WasmGC lowers that node with
+# Native Image's own lowering, but WebImageImplicitExceptionsFeature looks up a support method for every bytecode
+# exception kind it finds during analysis and has none for this kind, so building kotlinc failed with
+# "should not reach here: unexpected value: UNSTRUCTURED_LOCKING". The fix adds the support method and its mapping.
+
+--- a/web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/functionintrinsics/ImplicitExceptions.java
++++ b/web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/functionintrinsics/ImplicitExceptions.java
+@@ -114,6 +114,11 @@
+     }
+ 
+     @NeverInline("outlining for smaller code size")
++    public static IllegalMonitorStateException createNewUnstructuredLockingException() {
++        return new IllegalMonitorStateException("Unstructured locking encountered. Native Image enforces structured locking (JVMS 2.11.10)");
++    }
++
++    @NeverInline("outlining for smaller code size")
+     public static AssertionError createNewAssertionErrorNullary() {
+         return new AssertionError();
+     }
+--- a/web-image/src/com.oracle.svm.hosted.webimage/src/com/oracle/svm/hosted/webimage/codegen/WebImageImplicitExceptionsFeature.java
++++ b/web-image/src/com.oracle.svm.hosted.webimage/src/com/oracle/svm/hosted/webimage/codegen/WebImageImplicitExceptionsFeature.java
+@@ -91,6 +91,7 @@
+             case ILLEGAL_ARGUMENT_EXCEPTION_ARGUMENT_IS_NOT_AN_ARRAY -> "createNewArgumentIsNotArrayException";
+             case ASSERTION_ERROR_OBJECT -> "createNewAssertionErrorObject";
+             case ASSERTION_ERROR_NULLARY -> "createNewAssertionErrorNullary";
++            case UNSTRUCTURED_LOCKING -> "createNewUnstructuredLockingException";
+ 
+             default -> throw GraalError.shouldNotReachHereUnexpectedValue(exceptionKind);
+         };

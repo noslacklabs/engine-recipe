@@ -1,0 +1,37 @@
+Written offer for corresponding source (GPL-2.0-only WITH Classpath-exception-2.0)
+
+The browser Kotlin engine serves a GraalVM Web Image WebAssembly module and
+JavaScript launcher containing GraalVM Community SubstrateVM runtime, Web Image
+runtime and launcher scripts, Graal compiler runtime classes (from oracle/graal
+commit 95ce1499c8c96ab7d5a6697c5b4bf42160f3b68b), and the OpenJDK 25 class
+library (from labs-openjdk release jvmci-25.4-b23, build 25.0.4.1.1+1),
+distributed under the GNU General Public License, version 2, with the Classpath
+Exception, together with GraalVM SDK components under UPL-1.0, shaded Jimfs
+1.3.0 and Guava 33.4.8-jre under the Apache License, Version 2.0, and Kotlin
+2.4.21 (kotlinc and its classpath dependency jars) under the Apache License,
+Version 2.0 and the third-party notices in KOTLIN-NOTICE.txt and
+THIRD-PARTY-LICENSES.txt (including GWT/Rhino-derived JS parser error classes in kotlinc.js.wasm,
+redistributed under the GPL-2.0-or-later option of their NPL-1.1 / GPL dual license).
+
+Corresponding upstream sources:
+- GraalVM Community / SubstrateVM / Web Image (commit 95ce1499c8c96ab7d5a6697c5b4bf42160f3b68b):
+  https://github.com/oracle/graal/tree/95ce1499c8c96ab7d5a6697c5b4bf42160f3b68b
+- Labs OpenJDK 25 (jvmci-25.4-b23):
+  https://github.com/graalvm/labs-openjdk/releases/tag/jvmci-25.4-b23
+- Kotlin 2.4.21:
+  https://github.com/JetBrains/kotlin/releases/tag/v2.4.21
+
+The complete corresponding source and build recipe for the Kotlin engine
+(including the pinned oracle/graal and labs-openjdk sources, patches, Kotlin
+2.4.21 compiler archives, and Web Image build scripts) will be published in the
+public engine-recipe repository when E14 ships.
+
+Written offer (GPL-2.0 section 3(b)):
+NoSlack Labs will give anyone who asks a complete machine-readable copy of the
+corresponding source for the GPL-covered GraalVM Web Image, SubstrateVM,
+Graal compiler, OpenJDK 25 class library, GWT/Rhino-derived JS parser error
+classes (GPL-2.0-or-later option), and runtime glue served here,
+including the build scripts and patches used to produce the WebAssembly module
+and JavaScript launcher. This offer is valid for at least three years from the
+date these binaries were last distributed.
+Ask at feedback@noslacklabs.com.

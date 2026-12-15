@@ -1,0 +1,55 @@
+# E14 Kotlin: thread CPU time for the current thread in Web Image.
+# Target: oracle/graal commit 95ce1499c8c96ab7d5a6697c5b4bf42160f3b68b
+# Applied automatically by engines/kotlin/graalvm.sh via `git -C graal apply --whitespace=nowarn`.
+#
+# Web Image registers no ThreadCpuTimeSupport, so SubstrateThreadMXBean threw UnsupportedOperationException from
+# setThreadCpuTimeEnabled, which kotlinc's PerformanceManager calls at startup (it then reads
+# getCurrentThreadCpuTime and getCurrentThreadUserTime for its timing report). Web Image runs one thread that is
+# never preempted, so the monotonic clock stands in for the current thread's CPU time. Other threads stay
+# unsupported.
+
+--- a/web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/substitute/WebImageSVMSubstitutions.java
++++ b/web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/substitute/WebImageSVMSubstitutions.java
+@@ -32,7 +32,9 @@
+ 
+ import com.oracle.svm.core.annotate.Substitute;
+ import com.oracle.svm.core.annotate.TargetClass;
++import com.oracle.svm.core.annotate.Alias;
+ import com.oracle.svm.core.deopt.DeoptimizedFrame;
++import com.oracle.svm.core.jdk.management.SubstrateThreadMXBean;
+ import com.oracle.svm.core.stack.JavaFrame;
+ import com.oracle.svm.webimage.platform.WebImageJSPlatform;
+ import com.oracle.svm.webimage.platform.WebImageWasmGCPlatform;
+@@ -93,3 +95,32 @@
+         throw new Error("Deoptimization not supported...");
+     }
+ }
++
++/**
++ * Web Image has no ThreadCpuTimeSupport, so every thread-CPU-time call of the ThreadMXBean threw
++ * UnsupportedOperationException, including setThreadCpuTimeEnabled, which kotlinc calls when it
++ * starts. Web Image runs one thread that is never preempted, so for the current thread the
++ * monotonic clock is a close upper bound of its CPU time; other threads stay unsupported.
++ */
++@SuppressWarnings("all")
++@TargetClass(SubstrateThreadMXBean.class)
++@Platforms({WebImageJSPlatform.class, WebImageWasmGCPlatform.class})
++final class Target_com_oracle_svm_core_jdk_management_SubstrateThreadMXBean_Web {
++
++    @Alias private boolean cpuTimeEnabled;
++
++    @Substitute
++    public boolean isCurrentThreadCpuTimeSupported() {
++        return true;
++    }
++
++    @Substitute
++    public long getCurrentThreadCpuTime() {
++        return cpuTimeEnabled ? System.nanoTime() : -1;
++    }
++
++    @Substitute
++    public long getCurrentThreadUserTime() {
++        return cpuTimeEnabled ? System.nanoTime() : -1;
++    }
++}

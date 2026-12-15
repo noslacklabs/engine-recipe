@@ -1,0 +1,28 @@
+# E14 Kotlin: Web Image's single-abstract-method check must skip Object methods an interface redeclares.
+# Target: oracle/graal commit 95ce1499c8c96ab7d5a6697c5b4bf42160f3b68b
+# Applied automatically by engines/kotlin/graalvm.sh via `git -C graal apply --whitespace=nowarn`.
+#
+# kotlinc contains IntelliJ's com.intellij.util.containers.RefHashMap$Key, a @FunctionalInterface with abstract
+# `T get()` and a redeclared abstract `int hashCode()`. JLS 9.8 does not count a redeclared public Object method,
+# and ReflectUtil.singleAbstractMethodForInterface means to skip one, but its set of Object method descriptors
+# (from Object's declared methods in the analysis universe) did not match `hashCode()I`, so building kotlinc failed
+# with "Incorrect single abstract method logic for interface RefHashMap$Key. Found at least two candidate methods".
+# The fix also matches the three Object methods an interface can redeclare (equals, hashCode, toString; the
+# other public ones are final) by descriptor.
+
+--- a/web-image/src/com.oracle.svm.hosted.webimage/src/com/oracle/svm/hosted/webimage/util/ReflectUtil.java
++++ b/web-image/src/com.oracle.svm.hosted.webimage/src/com/oracle/svm/hosted/webimage/util/ReflectUtil.java
+@@ -72,8 +72,12 @@
+         return method.getName() + method.getSignature().toMethodDescriptor();
+     }
+ 
++    /// The public methods of java.lang.Object that an interface can redeclare (JLS 9.8); the others are final.
++    private static final Set<String> OBJECT_OVERRIDABLE_DESCRIPTORS = Set.of("equals(Ljava/lang/Object;)Z", "hashCode()I", "toString()Ljava/lang/String;");
++
+     private static boolean isJavaLangObjectMethod(MetaAccessProvider metaAccess, ResolvedJavaMethod method) {
+-        return getObjectMethodDescriptors(metaAccess).contains(fullDescriptor(method));
++        String descriptor = fullDescriptor(method);
++        return OBJECT_OVERRIDABLE_DESCRIPTORS.contains(descriptor) || getObjectMethodDescriptors(metaAccess).contains(descriptor);
+     }
+ 
+     /// Checks if the interface type is a [FunctionalInterface], and returns its only single

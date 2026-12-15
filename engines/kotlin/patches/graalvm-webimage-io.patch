@@ -1,0 +1,73 @@
+# E14 Kotlin: fix Web Image java.io substitutions for kotlinc on WasmGC.
+# Target: oracle/graal commit 95ce1499c8c96ab7d5a6697c5b4bf42160f3b68b
+# Applied automatically by engines/kotlin/graalvm.sh via `git -C graal apply --whitespace=nowarn`.
+#
+# Fixes three bugs in WebImageIOSubstitutions.java that hit kotlinc and JDK 25 callers:
+# 1. FileInputStream.isRegularFile(): returning true caused JDK 25 FileInputStream.readAllBytes(),
+#    readNBytes(), and transferTo(FileOutputStream) to call unimplemented length0()/position0()/
+#    getChannel() and throw UnsupportedOperationException (confirmed in FsProbe --plain-read-all-bytes).
+#    Returning false makes JDK 25 fall back to InputStream's buffered read(byte[]) implementations.
+# 2. FileOutputStream.open0(name, true) and close(): append mode omitted CREATE and WRITE, throwing
+#    NoSuchFileException on new files, and close() was not substituted so virtualOutputStream was
+#    never closed.
+# 3. RandomAccessFile.read0() and readBytes0(): read0() ignored EOF (-1) and returned a signed byte
+#    instead of 0..255; readBytes0() threw IndexOutOfBoundsException at EOF (read == -1) when calling
+#    buf.get(b, off, Math.min(read, len)).
+
+diff --git a/web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/substitute/system/WebImageIOSubstitutions.java b/web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/substitute/system/WebImageIOSubstitutions.java
+index b308ad5..0ea1703 100644
+--- a/web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/substitute/system/WebImageIOSubstitutions.java
++++ b/web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/substitute/system/WebImageIOSubstitutions.java
+@@ -197,7 +197,7 @@ final class Target_java_io_FileInputStream_Web {
+     @Substitute
+     @SuppressWarnings({"static-method"})
+     private boolean isRegularFile() {
+-        return !fd.equals(FileDescriptor.in);
++        return false;
+     }
+ }
+ 
+@@ -237,11 +237,18 @@ final class Target_java_io_FileOutputStream_Web {
+         }
+     }
+ 
++    @Substitute
++    public void close() throws IOException {
++        if (virtualOutputStream != null) {
++            virtualOutputStream.close();
++        }
++    }
++
+     @SuppressWarnings({"static-method", "unused"})
+     @Substitute
+     private void open0(String name, boolean append) throws IOException {
+         if (append) {
+-            virtualOutputStream = Files.newOutputStream(Paths.get(name), StandardOpenOption.APPEND);
++            virtualOutputStream = Files.newOutputStream(Paths.get(name), StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.APPEND);
+         } else {
+             virtualOutputStream = Files.newOutputStream(Paths.get(name));
+         }
+@@ -395,13 +402,22 @@ final class Target_java_io_RandomAccessFile_Web {
+     private int read0() throws IOException {
+         ByteBuffer buffer = ByteBuffer.allocate(1);
+         int result = channel.read(buffer);
+-        return buffer.get(0);
++        if (result < 0) {
++            return -1;
++        }
++        return buffer.get(0) & 0xFF;
+     }
+ 
+     @Substitute
+     private int readBytes0(byte[] b, int off, int len) throws IOException {
++        if (len == 0) {
++            return 0;
++        }
+         ByteBuffer buf = ByteBuffer.allocate(len);
+         int read = channel.read(buf);
++        if (read <= 0) {
++            return read;
++        }
+         buf.flip();
+         buf.get(b, off, Math.min(read, len));
+         return read;

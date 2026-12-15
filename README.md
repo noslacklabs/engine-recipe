@@ -15,6 +15,7 @@ of this repository that matches the build it serves.
 | VHDL engine (NVC r1.23.1) | GPL-3.0-or-later | [`engines/nvc`](engines/nvc/README.md) |
 | Circuit simulator (ngspice 47) | Modified BSD; numparam LGPL-2.0-or-later | [`engines/ngspice`](engines/ngspice/README.md) |
 | Static timing engine (OpenSTA 3.2.0 with Tcl 8.6.18 and CUDD 3.0.0) | GPL-3.0-or-later | [`engines/opensta`](engines/opensta/README.md) |
+| Kotlin compiler (kotlinc 2.4.21 on GraalVM Web Image) | Apache-2.0; GPL-2.0 with Classpath Exception; GPL-2.0-or-later (JS parser error classes); UPL-1.0 | [`engines/kotlin`](engines/kotlin/README.md) |
 
 The rest of this page is the Icarus Verilog recipe:
 
@@ -116,7 +117,7 @@ verify.sh                         rebuild and compare
 build/build-iverilog-wasm.sh      the build script
 build/patches/iverilog-wasm-port.patch
 engines/<name>/                   the other engines, each with its own README and licence notes:
-                                  shell, solidity, java, nvc, ngspice, opensta
+                                  shell, solidity, java, nvc, ngspice, opensta, kotlin
 ```
 
 ## License

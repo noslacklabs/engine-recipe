@@ -1,0 +1,102 @@
+Kotlin 2.4.21 (https://github.com/JetBrains/kotlin/releases/tag/v2.4.21)
+Apache License, Version 2.0
+
+   =========================================================================
+   ==  NOTICE file corresponding to the section 4 d of                    ==
+   ==  the Apache License, Version 2.0,                                   ==
+   ==  in this case for the Kotlin Compiler distribution.                 ==
+   =========================================================================
+
+   Kotlin Compiler
+   Copyright 2010-2024 JetBrains s.r.o and respective authors and developers
+
+-----------------------------------------------------------------------------
+Shipped components, versions, and licences for the E14 Kotlin browser engine:
+
+1. Browser WebAssembly compiler module and JavaScript launcher
+   Built from kotlinc 2.4.21 (KotlinWasmCompiler classpath) compiled by
+   GraalVM Community Web Image (native-image --tool:svm-wasm):
+
+   Kotlin compiler & runtime classpath jars (kotlin-compiler-2.4.21.zip):
+   - kotlin-compiler.jar 2.4.21 (JetBrains s.r.o.): Apache-2.0, with
+     bundled/derived third-party components:
+     * IntelliJ Platform Core (com.intellij.*, org.jetbrains.concurrency.*): Apache-2.0
+     * JetBrains Annotations (org.jetbrains.annotations.*): Apache-2.0
+     * kotlinx-collections-immutable: Apache-2.0
+     * Google Guava (com.google.common.*): Apache-2.0
+     * Aalto XML (com.fasterxml.aalto.*): Apache-2.0
+     * fastutil (it.unimi.dsi.fastutil.*): Apache-2.0
+     * OpenTelemetry API 1.41.0 (io.opentelemetry.api.*): Apache-2.0
+     * Vavr (io.vavr.*): Apache-2.0
+     * lz4-java (net.jpountz.lz4.*, net.jpountz.xxhash.*): Apache-2.0
+     * StreamEx (one.util.streamex.*): Apache-2.0
+     * javax.inject (JSR-330): Apache-2.0
+     * Apache Log4j 1.2 stub (org.apache.log4j.Level, Priority): Apache-2.0
+     * Jansi 2.4.0 (org.fusesource.jansi.*): Apache-2.0
+     * JNA 5.9.0.26 (com.sun.jna.*): LGPL-2.1-or-later OR Apache-2.0 (used under Apache-2.0)
+     * AOSP-derived Leb128 and util-klib-abi parser: Apache-2.0
+     * Stax2 API (org.codehaus.stax2.*): BSD-2-Clause
+     * ANTLR 4 Runtime 4.13.2 (org.antlr.v4.runtime.*): BSD-3-Clause
+     * JLine 3 (org.jline.*): BSD-3-Clause
+     * Shaded ASM (org.jetbrains.org.objectweb.asm.*) & ASM-derived analyzers: BSD-3-Clause
+     * Protocol Buffers-derived CodedInputStream (org.jetbrains.kotlin.protobuf.*): BSD-3-Clause
+     * PicoContainer (org.picocontainer.*): BSD-3-Clause
+     * Asmble-derived Wasm IR convertors (org.jetbrains.kotlin.wasm.ir.convertors.*): MIT
+     * ANTLR JavaScript grammar-derived parser (org.jetbrains.kotlin.js.parser.antlr.*): MIT
+     * IntelliJ JDOM fork (org.jdom.*): JDOM License (Apache-1.1-style)
+     * GWT/Rhino-derived JS parser error classes (ErrorReporter, JsParserException,
+       AbortParsingException in org.jetbrains.kotlin.js.parser.*): NPL-1.1 OR GPL
+       (included in kotlinc.js.wasm; redistributed under the GPL-2.0-or-later option)
+   - annotations-13.0.jar 13.0 (JetBrains): Apache-2.0
+   - kotlin-stdlib.jar 2.4.21 (JetBrains): Apache-2.0, with incorporated code:
+     * Boost special math functions (MathJVM): BSL-1.0
+     * ThreeTen-Backport (kotlin.time): BSD-3-Clause
+     * GWT collections (kotlin.collections): Apache-2.0
+     * Guava UnsignedLongs (UnsignedJVM): Apache-2.0
+   - kotlin-reflect.jar 2.4.21 (JetBrains): Apache-2.0, with Protocol Buffers-derived
+     metadata classes (BSD-3-Clause)
+   - kotlin-script-runtime.jar 2.4.21 (JetBrains): Apache-2.0
+   - kotlinx-coroutines-core-jvm.jar 1.8.0 (JetBrains): Apache-2.0
+
+   GraalVM Community Web Image runtime & OpenJDK class library
+   (oracle/graal commit 95ce1499c8c96ab7d5a6697c5b4bf42160f3b68b;
+   labs-openjdk jvmci-25.4-b23 / 25.0.4.1.1+1):
+   - SubstrateVM runtime (com.oracle.svm.core.*, guest, shared, configure, util):
+     GPL-2.0-only WITH Classpath-exception-2.0
+   - Web Image runtime and generated JS launcher (com.oracle.svm.webimage.*,
+     runtime stubs, runtime/*.js): GPL-2.0-only WITH Classpath-exception-2.0
+   - Graal compiler runtime classes compiled into the image (jdk.graal.compiler.*):
+     GPL-2.0-only WITH Classpath-exception-2.0
+   - GraalVM SDK (org.graalvm.collections, org.graalvm.word, org.graalvm.nativeimage,
+     org.graalvm.webimage.api): UPL-1.0
+   - Shaded Jimfs 1.3.0-c7a51a6e2109ff7e391815ba34ad404ac8a375c6
+     (org.graalvm.shadowed.com.google.common.jimfs.*): Apache-2.0
+   - Shaded Guava 33.4.8-jre (org.graalvm.shadowed.com.google.common.*, including
+     error_prone_annotations, failureaccess, listenablefuture, j2objc-annotations,
+     jspecify): Apache-2.0
+   - OpenJDK 25 class library (labs-openjdk 25.0.4.1.1+1-jvmci-25.4-b23):
+     GPL-2.0-only WITH Classpath-exception-2.0, with java.base third-party notices
+     (Unicode-3.0 for CLDR v47 / ICU4J v76.1 / Unicode 16.0.0; Cryptix General
+     License for Cryptix AES v3.2.0; BSD for c-libutl; CC0-1.0 / MIT for SipHash)
+
+2. Learner standard library (served to browsers for compiling learner programs)
+   - kotlin-stdlib-wasm-wasi.klib 2.4.21 (JetBrains s.r.o.): Apache-2.0,
+     with incorporated third-party code:
+     * fdlibm (kotlin/math/fdlibm/): Sun Microsystems permissive notice (SUN)
+     * Asmble FloatingPointConverter.kt: MIT
+     * ThreeTen-Backport (kotlin/time/): BSD-3-Clause
+     * AssemblyScript Number2String.kt: Apache-2.0
+     * GWT collections (kotlin/collections/): Apache-2.0
+
+3. Build-time-only tools (not shipped in browser outputs)
+   - Binaryen version_119 (wasm-as, Apache-2.0): used only as a Wasm text-to-binary
+     assembler during the Web Image build; leaves no Binaryen code or custom
+     sections in the output .wasm or .js files.
+   - kotlin-preloader.jar 2.4.21 (Apache-2.0): launcher wrapper used only by
+     bin/kotlinc-wasm on the JVM, not required when invoking KotlinWasmCompiler
+     directly.
+
+4. NoSlack Labs adaptations
+   - E14 integration runtime glue, VFS bridge (KotlinVfs), and any build patches
+     applied to GraalVM Web Image or kotlinc will be documented here and included
+     in the corresponding source release when E14 ships.
