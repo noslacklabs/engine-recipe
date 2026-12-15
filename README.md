@@ -11,11 +11,11 @@ of this repository that matches the build it serves.
 | Icarus Verilog, upstream master of 2026-08-10 (Verilog simulation) | GPL-2.0-or-later | this page |
 | Linux shell (v86 guest: Linux, Bash, BusyBox, GNU tools, Git) | GPL-2.0, GPL-3.0-or-later and others, per component | [`engines/shell`](engines/shell/README.md), release `shell-44cfba8e0e7b` |
 | Solidity compiler 0.8.39 | GPL-3.0-or-later | [`engines/solidity`](engines/solidity/README.md), release `solidity-v0.8.39` |
-| Java compiler (OpenJDK javac and TeaVM) | GPL-2.0 with the Classpath Exception; Apache-2.0 | [`engines/java`](engines/java/README.md), release `java-90605515d5bd` |
+| Java compiler (OpenJDK javac and TeaVM) | GPL-2.0 with the Classpath Exception; Apache-2.0 | [`engines/java`](engines/java/README.md), release `java-cd8ab7f21028` |
 | VHDL engine (NVC r1.23.1) | GPL-3.0-or-later | [`engines/nvc`](engines/nvc/README.md) |
 | Circuit simulator (ngspice 47) | Modified BSD; numparam LGPL-2.0-or-later | [`engines/ngspice`](engines/ngspice/README.md) |
 | Static timing engine (OpenSTA 3.2.0 with Tcl 8.6.18 and CUDD 3.0.0) | GPL-3.0-or-later | [`engines/opensta`](engines/opensta/README.md) |
-| Kotlin compiler (kotlinc 2.4.21 on GraalVM Web Image) | Apache-2.0; GPL-2.0 with Classpath Exception; GPL-2.0-or-later (JS parser error classes); UPL-1.0 | [`engines/kotlin`](engines/kotlin/README.md) |
+| Kotlin compiler (kotlinc 2.4.21 on GraalVM Web Image) | Apache-2.0; GPL-2.0 with Classpath Exception; GPL-2.0-or-later (JS parser error classes); UPL-1.0 | [`engines/kotlin`](engines/kotlin/README.md), release `kotlin-b6d7cf7c9d01` |
 
 The rest of this page is the Icarus Verilog recipe:
 
