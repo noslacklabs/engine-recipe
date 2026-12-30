@@ -1,0 +1,12 @@
+{
+  "r": "4.6.0",
+  "webr": {
+    "version": "0.6.1",
+    "url": "https://registry.npmjs.org/webr/-/webr-0.6.1.tgz",
+    "sha256": "f9b59c8e179f2348110d74c6422f672912ada2df27ce32a902bfb4f3610de89b"
+  },
+  "codetools": {
+    "url": "http://archive.ubuntu.com/ubuntu/pool/universe/c/codetools/r-cran-codetools_0.2-19-1_all.deb",
+    "sha256": "ac36f55dc85db9abbb95050bead1a531678b62ed347c30558d68738fae8344cf"
+  }
+}

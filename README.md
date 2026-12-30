@@ -16,6 +16,7 @@ of this repository that matches the build it serves.
 | Circuit simulator (ngspice 47) | Modified BSD; numparam LGPL-2.0-or-later | [`engines/ngspice`](engines/ngspice/README.md) |
 | Static timing engine (OpenSTA 3.2.0 with Tcl 8.6.18 and CUDD 3.0.0) | GPL-3.0-or-later | [`engines/opensta`](engines/opensta/README.md) |
 | Kotlin compiler (kotlinc 2.4.21 on GraalVM Web Image) | Apache-2.0; GPL-2.0 with Classpath Exception; GPL-2.0-or-later (JS parser error classes); UPL-1.0 | [`engines/kotlin`](engines/kotlin/README.md), release `kotlin-b6d7cf7c9d01` |
+| R (GNU R 4.6.0, webR 0.6.1's build) | GPL-3.0 | [`engines/r`](engines/r/README.md), release `r-4b98890f9e73` |
 
 The rest of this page is the Icarus Verilog recipe:
 

@@ -1,0 +1,7 @@
+package=webr@0.6.1 sha256:f9b59c8e179f2348110d74c6422f672912ada2df27ce32a902bfb4f3610de89b
+codetools=http://archive.ubuntu.com/ubuntu/pool/universe/c/codetools/r-cran-codetools_0.2-19-1_all.deb sha256:ac36f55dc85db9abbb95050bead1a531678b62ed347c30558d68738fae8344cf
+r=4.6.0
+R.wasm=18653928 bytes sha256:8111f2043558ffccd1f5230786c34405b000936e02da4847373d15229449fdb6
+files=638
+R.metered.wasm=19827290 bytes sha256:7d821b254247f361c179547ec3a46db1a6a0e95941e56bf2c3812361baae0f82
+r-files.pack=2873474 bytes sha256:656b8a01822c93e8c3154181deb68142117a7526589fe848ce63ded6f2d5a235
