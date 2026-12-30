@@ -13,7 +13,8 @@ corresponding source and the recipe that makes the served files are published he
 | `r-files.pack.part0.gz` | 1005891 | `libRblas.so`, `libRlapack.so`, the time zones and the graphics device's font files of the same package, and the R package codetools 0.2-19, packed and gzipped |
 
 `SERVED.sha256` lists their SHA-256 digests. `recipe/engines/r/dist/BUILD-INFO.txt` is the build's own record of its
-inputs. The engine id is `4b98890f9e73`.
+inputs. The engine id is `a63a0b87f29d`. It was `4b98890f9e73` until the notice for Zstandard was added to `NOTICES.txt`,
+which is served and counts towards the id; the two files above are the same bytes under both ids.
 
 No R or webR code is changed: the limits are added to the finished module. None of webR's JavaScript is served.
 
@@ -22,7 +23,7 @@ No R or webR code is changed: the limits are added to the finished module. None 
 `SOURCES.sha256` lists the SHA-256 digest of every archive below, byte for byte as its address serves it. All but one
 are in `sources/` (`cd sources && sha256sum -c --ignore-missing ../SOURCES.sha256`). The LLVM archive is over GitHub's
 100 MB file limit, so it is in this repository's release
-[`r-4b98890f9e73`](https://github.com/noslacklabs/engine-recipe/releases/tag/r-4b98890f9e73).
+[`r-4b98890f9e73`](https://github.com/noslacklabs/engine-recipe/releases/tag/r-4b98890f9e73), named after the first id.
 
 | Archive | Upstream | Checked against |
 | --- | --- | --- |
@@ -53,7 +54,7 @@ The compiler, Emscripten 5.0.7 with its musl C library, is a public release unde
 ## Licences
 
 `notices/NOTICES.txt` holds the GNU GPL versions 3 and 2, R's own COPYRIGHTS, and the notices of the libraries in the
-module. `notices/ZSTANDARD.txt` adds Zstandard's licence (BSD).
+module, Zstandard's included.
 
 ## Build
 
@@ -77,6 +78,6 @@ repeated this step.
 ```
 README.md, SERVED.sha256, SOURCES.sha256
 sources/    the source archives (LLVM is in the release)
-notices/    NOTICES.txt and ZSTANDARD.txt
+notices/    NOTICES.txt
 recipe/     the build script, the meter and the host code, at the paths the build script expects
 ```
